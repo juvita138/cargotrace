@@ -1,0 +1,487 @@
+{
+  "info": {
+    "_postman_id": "cargotrace-v1-api-collection",
+    "name": "CargoTrace REST API - Final Project (UAS)",
+    "description": "Comprehensive Postman collection for CargoTrace Global Shipment Visibility & Tracking Platform.\nAdheres strictly to UAS Web Programming 2 brief (Slide 12-13).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.token) {",
+                  "    pm.collectionVariables.set('token', jsonData.data.token);",
+                  "    console.log('Sanctum Token set:', jsonData.data.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@cargotrace.test\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login (Operator)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.token) {",
+                  "    pm.collectionVariables.set('token', jsonData.data.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"operator@cargotrace.test\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login (Customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.token) {",
+                  "    pm.collectionVariables.set('token', jsonData.data.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@cargotrace.test\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login"]
+            }
+          }
+        },
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Consignee\",\n  \"email\": \"test.consignee@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"company\": \"PT Pacific Logistics Direct\",\n  \"role\": \"customer\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "register"]
+            }
+          }
+        },
+        {
+          "name": "Get Authenticated User",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shipments",
+      "item": [
+        {
+          "name": "List All Shipments",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments?per_page=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments"],
+              "query": [
+                { "key": "per_page", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter Shipments (Status & Delay)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments?status=IN_TRANSIT&delay_status=DELAYED",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments"],
+              "query": [
+                { "key": "status", "value": "IN_TRANSIT" },
+                { "key": "delay_status", "value": "DELAYED" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Shipment Details by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 3,\n  \"carrier_id\": 1,\n  \"origin_id\": 1,\n  \"destination_id\": 3,\n  \"cargo_type\": \"Medical Diagnostic Equipment\",\n  \"weight_kg\": 3200.50,\n  \"volume_cbm\": 14.80,\n  \"expected_departure\": \"2026-11-25 10:00:00\",\n  \"expected_arrival\": \"2026-12-05 18:00:00\",\n  \"notes\": \"Direct container consignment\",\n  \"items\": [\n    {\n      \"description\": \"Centrifuge Units Model X-9\",\n      \"quantity\": 20,\n      \"unit\": \"crates\",\n      \"weight_kg\": 1200,\n      \"hs_code\": \"8421.19\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shipments",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "Update Shipment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Updated clearance priority notes.\",\n  \"estimated_arrival\": \"2026-12-06 12:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shipments/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Shipment (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments/5",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "5"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tracking & Timeline",
+      "item": [
+        {
+          "name": "Get Shipment Tracking Timeline",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments/1/tracking",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "1", "tracking"]
+            }
+          }
+        },
+        {
+          "name": "Post New Tracking Checkpoint",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_TRANSIT\",\n  \"location_name\": \"Gibraltar Maritime Strait Corridor\",\n  \"latitude\": 35.9821,\n  \"longitude\": -5.6033,\n  \"description\": \"Vessel exited Mediterranean; heading northeast Atlantic towards Rotterdam.\",\n  \"is_exception\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shipments/1/tracking",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "1", "tracking"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exceptions",
+      "item": [
+        {
+          "name": "Get Shipment Exceptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/shipments/1/exceptions",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "1", "exceptions"]
+            }
+          }
+        },
+        {
+          "name": "Raise Exception",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exception_type\": \"PORT_CONGESTION\",\n  \"severity\": \"MEDIUM\",\n  \"title\": \"Berth Availability Delay at Maasvlakte Terminal\",\n  \"description\": \"Severe container vessel lineup; pilot assigned 16 hours after ETA.\",\n  \"additional_delay_hours\": 16\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shipments/1/exceptions",
+              "host": ["{{base_url}}"],
+              "path": ["api", "shipments", "1", "exceptions"]
+            }
+          }
+        },
+        {
+          "name": "Resolve Exception",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolution_notes\": \"Berth assigned ahead of schedule at Rotterdam gate 4. Cargo cleared for offloading.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/exceptions/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "exceptions", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Master Data",
+      "item": [
+        {
+          "name": "Get Carriers",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/carriers",
+              "host": ["{{base_url}}"],
+              "path": ["api", "carriers"]
+            }
+          }
+        },
+        {
+          "name": "Create Carrier (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ocean Network Express\",\n  \"code\": \"ONEY\",\n  \"mode\": \"SEA\",\n  \"contact_email\": \"cs@one-line.com\",\n  \"contact_phone\": \"+65 6899 9000\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/carriers",
+              "host": ["{{base_url}}"],
+              "path": ["api", "carriers"]
+            }
+          }
+        },
+        {
+          "name": "Get Locations",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/locations",
+              "host": ["{{base_url}}"],
+              "path": ["api", "locations"]
+            }
+          }
+        },
+        {
+          "name": "Create Location (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Port of Felixstowe\",\n  \"code\": \"GBFXT\",\n  \"city\": \"Felixstowe\",\n  \"country\": \"United Kingdom\",\n  \"latitude\": 51.9545,\n  \"longitude\": 1.3090,\n  \"type\": \"PORT\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/locations",
+              "host": ["{{base_url}}"],
+              "path": ["api", "locations"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "External Integration",
+      "item": [
+        {
+          "name": "Get Live Weather for Coordinates",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/weather?latitude=-6.1022&longitude=106.8833",
+              "host": ["{{base_url}}"],
+              "path": ["api", "weather"],
+              "query": [
+                { "key": "latitude", "value": "-6.1022" },
+                { "key": "longitude", "value": "106.8833" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
