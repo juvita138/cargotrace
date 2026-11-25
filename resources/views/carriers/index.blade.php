@@ -1,104 +1,108 @@
 @extends('layouts.app')
 
-@section('title', 'Carriers')
+@section('title', 'Carriers - Pastel Theme')
 
 @section('content')
 <div class="space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-gradient-to-r from-purple-100/70 via-violet-50/80 to-fuchsia-50/60 p-6 rounded-3xl shadow-sm shadow-purple-900/5 border border-purple-200/70">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Carriers & Logistics Operators</h1>
-            <p class="text-sm text-slate-500 mt-1">Directory of maritime shipping lines, air freight forwarders, and logistics partners.</p>
+            <div class="flex items-center space-x-2">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                <span class="text-[10px] font-bold text-purple-700 uppercase tracking-widest">Fleet Directory</span>
+            </div>
+            <h1 class="text-2xl font-black text-purple-950 tracking-tight mt-1">Carriers &amp; Logistics Partners</h1>
+            <p class="text-xs text-purple-800/70 mt-1">Directory of maritime shipping lines, air freight forwarders, and logistics operators.</p>
         </div>
         @if(Auth::user()->isAdmin())
         <button type="button" onclick="document.getElementById('newCarrierModal').classList.remove('hidden')"
-            class="inline-flex items-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition">
+            class="inline-flex items-center px-4 py-2.5 rounded-xl shadow-md shadow-purple-300/40 text-xs font-bold text-white bg-gradient-to-r from-purple-500 via-violet-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 transition-all hover:scale-[1.02]">
             + Add New Carrier
         </button>
         @endif
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-3xl border border-purple-100 shadow-sm shadow-purple-900/5 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+            <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                    <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-                        <th class="py-3 px-4 font-semibold">Carrier Name</th>
-                        <th class="py-3 px-4 font-semibold">Code</th>
-                        <th class="py-3 px-4 font-semibold">Transport Mode</th>
-                        <th class="py-3 px-4 font-semibold">Contact Email</th>
-                        <th class="py-3 px-4 font-semibold">Phone</th>
-                        <th class="py-3 px-4 font-semibold">Total Shipments</th>
-                        <th class="py-3 px-4 font-semibold">Status</th>
+                    <tr class="bg-purple-50/60 text-purple-900 text-[10px] uppercase tracking-wider border-b border-purple-100">
+                        <th class="py-3 px-4 font-bold">Carrier Name</th>
+                        <th class="py-3 px-4 font-bold">Code</th>
+                        <th class="py-3 px-4 font-bold">Transport Mode</th>
+                        <th class="py-3 px-4 font-bold">Contact Email</th>
+                        <th class="py-3 px-4 font-bold">Phone</th>
+                        <th class="py-3 px-4 font-bold">Total Shipments</th>
+                        <th class="py-3 px-4 font-bold">Status</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-purple-50">
                     @forelse($carriers as $carrier)
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-4 font-semibold text-slate-900">
+                    <tr class="hover:bg-purple-50/30 transition">
+                        <td class="py-3 px-4 font-bold text-purple-950">
                             {{ $carrier->name }}
                         </td>
-                        <td class="py-3 px-4 font-mono text-xs text-blue-600 font-bold">
+                        <td class="py-3 px-4 font-mono text-xs text-purple-700 font-black">
                             {{ $carrier->code }}
                         </td>
-                        <td class="py-3 px-4 text-xs font-semibold">
-                            <span class="px-2 py-0.5 rounded-full {{ $carrier->mode === 'SEA' ? 'bg-blue-100 text-blue-800' : ($carrier->mode === 'AIR' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-800') }}">
+                        <td class="py-3 px-4 font-bold">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] {{ $carrier->mode === 'SEA' ? 'bg-indigo-100/80 text-indigo-800 border border-indigo-200' : ($carrier->mode === 'AIR' ? 'bg-violet-100/80 text-violet-800 border border-violet-200' : 'bg-purple-100/80 text-purple-800 border border-purple-200') }}">
                                 {{ $carrier->mode }}
                             </span>
                         </td>
-                        <td class="py-3 px-4 text-xs text-slate-600">
+                        <td class="py-3 px-4 text-purple-800">
                             {{ $carrier->contact_email ?? '-' }}
                         </td>
-                        <td class="py-3 px-4 text-xs text-slate-600">
+                        <td class="py-3 px-4 text-purple-800">
                             {{ $carrier->contact_phone ?? '-' }}
                         </td>
-                        <td class="py-3 px-4 text-xs font-bold text-slate-700">
+                        <td class="py-3 px-4 font-black text-purple-950">
                             {{ $carrier->shipments_count }}
                         </td>
                         <td class="py-3 px-4">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $carrier->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500' }}">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $carrier->is_active ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500' }}">
                                 {{ $carrier->is_active ? 'ACTIVE' : 'INACTIVE' }}
                             </span>
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="py-8 text-center text-slate-400">No carriers registered.</td>
+                        <td colspan="7" class="py-8 text-center text-purple-400">No carriers registered.</td>
                     </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @if($carriers->hasPages())
-        <div class="p-4 border-t border-slate-200 bg-slate-50">
+        <div class="p-4 border-t border-purple-100 bg-purple-50/20">
             {{ $carriers->links() }}
         </div>
         @endif
     </div>
 </div>
 
-<!-- Modal Add Carrier (Admin only) -->
+<!-- Modal Add Carrier (Pastel) -->
 @if(Auth::user()->isAdmin())
-<div id="newCarrierModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-            <h3 class="text-base font-bold text-slate-900">Add Carrier Line</h3>
-            <button type="button" onclick="document.getElementById('newCarrierModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+<div id="newCarrierModal" class="hidden fixed inset-0 bg-purple-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-100 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-purple-100">
+            <h3 class="text-sm font-bold text-purple-950 uppercase tracking-wider">Add Carrier Line</h3>
+            <button type="button" onclick="document.getElementById('newCarrierModal').classList.add('hidden')" class="text-purple-400 hover:text-purple-600 text-lg font-bold">&times;</button>
         </div>
         <form method="POST" action="{{ route('carriers.store') }}" class="space-y-4 text-xs">
             @csrf
             <div>
-                <label class="block font-semibold text-slate-700 uppercase tracking-wider mb-1">Carrier Name</label>
+                <label class="block font-bold text-purple-900 uppercase tracking-wider mb-1">Carrier Name</label>
                 <input type="text" name="name" required placeholder="e.g. Hapag-Lloyd"
-                    class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    class="w-full px-3.5 py-2.5 border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-400 bg-purple-50/20 text-purple-950">
             </div>
             <div>
-                <label class="block font-semibold text-slate-700 uppercase tracking-wider mb-1">Carrier Code</label>
+                <label class="block font-bold text-purple-900 uppercase tracking-wider mb-1">Carrier Code</label>
                 <input type="text" name="code" required placeholder="e.g. HLCU"
-                    class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    class="w-full px-3.5 py-2.5 border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-400 bg-purple-50/20 text-purple-950">
             </div>
             <div>
-                <label class="block font-semibold text-slate-700 uppercase tracking-wider mb-1">Transport Mode</label>
-                <select name="mode" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <label class="block font-bold text-purple-900 uppercase tracking-wider mb-1">Transport Mode</label>
+                <select name="mode" required class="w-full px-3.5 py-2.5 border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-400 bg-purple-50/20 text-purple-950">
                     <option value="SEA">SEA</option>
                     <option value="AIR">AIR</option>
                     <option value="LAND">LAND</option>
@@ -107,19 +111,19 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-700 uppercase tracking-wider mb-1">Contact Email</label>
+                <label class="block font-bold text-purple-900 uppercase tracking-wider mb-1">Contact Email</label>
                 <input type="email" name="contact_email" placeholder="support@carrier.com"
-                    class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    class="w-full px-3.5 py-2.5 border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-400 bg-purple-50/20 text-purple-950">
             </div>
             <div>
-                <label class="block font-semibold text-slate-700 uppercase tracking-wider mb-1">Contact Phone</label>
+                <label class="block font-bold text-purple-900 uppercase tracking-wider mb-1">Contact Phone</label>
                 <input type="text" name="contact_phone" placeholder="+1 800-123-4567"
-                    class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    class="w-full px-3.5 py-2.5 border border-purple-200 rounded-xl focus:ring-2 focus:ring-purple-400 bg-purple-50/20 text-purple-950">
             </div>
             <div class="flex justify-end space-x-2 pt-2">
                 <button type="button" onclick="document.getElementById('newCarrierModal').classList.add('hidden')"
-                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold">Cancel</button>
-                <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shadow-sm">Save Carrier</button>
+                    class="px-4 py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-xl font-bold">Cancel</button>
+                <button type="submit" class="px-5 py-2 bg-gradient-to-r from-purple-500 to-violet-500 hover:from-purple-600 hover:to-violet-600 text-white rounded-xl font-bold shadow-md shadow-purple-200">Save Carrier</button>
             </div>
         </form>
     </div>
