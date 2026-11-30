@@ -6,6 +6,7 @@ use App\Http\Controllers\Web\CarrierController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\LocationController;
 use App\Http\Controllers\Web\NotificationController;
+use App\Http\Controllers\Web\PaymentController;
 use App\Http\Controllers\Web\ShipmentController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,9 +21,12 @@ Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+Route::get('/', function () { return redirect()->route('login'); })->name('home');
+
 // Authenticated Web App Routes
 Route::middleware('auth')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('home');
+    // Redirect root to login page
+    Route::get('/', function () { return redirect()->route('login'); })->name('home');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Shipments
@@ -33,6 +37,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/shipments/{id}/edit', [ShipmentController::class, 'edit'])->name('shipments.edit')->middleware('role:admin,operator');
     Route::put('/shipments/{id}', [ShipmentController::class, 'update'])->name('shipments.update')->middleware('role:admin,operator');
     Route::delete('/shipments/{id}', [ShipmentController::class, 'destroy'])->name('shipments.destroy')->middleware('role:admin');
+
+    // Customer Multi-Currency Payment
+    Route::get('/shipments/{id}/payment', [PaymentController::class, 'show'])->name('shipments.payment');
+    Route::post('/shipments/{id}/payment', [PaymentController::class, 'process'])->name('shipments.payment.process');
 
     // Tracking Events & Exceptions
     Route::post('/shipments/{id}/tracking', [ShipmentController::class, 'addTracking'])->name('shipments.tracking.store')->middleware('role:admin,operator');

@@ -35,6 +35,18 @@
                         ON TIME
                     </span>
                     @endif
+
+                    @if($shipment->isPaid())
+                    <span class="px-3 py-1 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>
+                        LUNAS ({{ $shipment->currency_code }} {{ number_format($shipment->paid_amount, 2) }})
+                    </span>
+                    @else
+                    <span class="px-3 py-1 text-[11px] font-bold rounded-full bg-amber-100 text-amber-900 border border-amber-300 flex items-center">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 mr-1.5 animate-pulse"></span>
+                        BELUM BAYAR
+                    </span>
+                    @endif
                 </div>
                 <p class="text-xs text-purple-800/70 mt-1.5">
                     Bill of Lading: <span class="font-bold text-purple-950">{{ $shipment->reference_number ?? 'N/A' }}</span> &bull;
@@ -43,9 +55,27 @@
                 </p>
             </div>
 
-            <!-- Action Controls (Operators / Admins) -->
-            @if(Auth::user()->canManageShipments())
+            <!-- Action Controls -->
             <div class="flex flex-wrap items-center gap-2">
+                @if(!$shipment->isPaid())
+                <a href="{{ route('shipments.payment', $shipment->id) }}"
+                    class="px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-md shadow-emerald-200 transition-all hover:scale-[1.02] flex items-center space-x-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                    <span>Bayar Multi-Currency &rarr;</span>
+                </a>
+                @else
+                <a href="{{ route('shipments.payment', $shipment->id) }}"
+                    class="px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition flex items-center space-x-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>Lihat Bukti Bayar</span>
+                </a>
+                @endif
+
+                @if(Auth::user()->canManageShipments())
                 <button type="button" onclick="document.getElementById('trackingModal').classList.remove('hidden')"
                     class="px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-purple-500 to-violet-500 hover:from-purple-600 hover:to-violet-600 text-white shadow-md shadow-purple-300/40 transition-all hover:scale-[1.02]">
                     + Add Checkpoint
@@ -56,10 +86,10 @@
                 </button>
                 <a href="{{ route('shipments.edit', $shipment->id) }}"
                     class="px-4 py-2 text-xs font-bold rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/70 transition">
-                    Edit Consignment
+                    Edit
                 </a>
+                @endif
             </div>
-            @endif
         </div>
 
         <!-- Progress Steps (Pastel Stepper) -->
@@ -196,6 +226,72 @@
 
         <!-- Right 1 Column: Live Weather & Timeline & Exceptions -->
         <div class="space-y-6">
+
+            <!-- Multi-Currency Billing & Payment Card -->
+            <div class="bg-white rounded-3xl border border-purple-200/80 shadow-sm shadow-purple-900/5 p-5 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-purple-100">
+                    <div>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-purple-500">Billing &amp; Settlement</span>
+                        <h2 class="text-xs font-bold text-purple-950 uppercase tracking-wider mt-0.5">Status Pembayaran</h2>
+                    </div>
+                    @if($shipment->isPaid())
+                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>LUNAS
+                    </span>
+                    @else
+                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 flex items-center">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5 animate-pulse"></span>UNPAID
+                    </span>
+                    @endif
+                </div>
+
+                @if($shipment->isPaid())
+                <!-- Paid Breakdown -->
+                <div class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 space-y-2 text-xs">
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-emerald-800 font-bold text-[11px]">Nominal Terbayar:</span>
+                        <span class="text-base font-black text-emerald-950 font-mono">
+                            {{ $shipment->currency?->symbol ?? $shipment->currency_code }} {{ number_format($shipment->paid_amount, 2) }} {{ $shipment->currency_code }}
+                        </span>
+                    </div>
+                    <div class="text-[11px] text-emerald-900/80 pt-1 border-t border-emerald-200/60 space-y-1">
+                        <div class="flex justify-between">
+                            <span>Kurs Transaksi:</span>
+                            <span class="font-bold">1 {{ $shipment->currency_code }} = Rp {{ number_format($shipment->exchange_rate, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Tarif Dasar IDR:</span>
+                            <span>Rp {{ number_format($shipment->total_cost, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Metode:</span>
+                            <span class="font-bold">{{ $shipment->payment_method ?? 'Bank Transfer' }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Waktu Pembayaran:</span>
+                            <span>{{ $shipment->paid_at?->format('d M Y H:i') }}</span>
+                        </div>
+                    </div>
+                </div>
+                @else
+                <!-- Unpaid CTA with Multi-Currency preview -->
+                <div class="bg-purple-50/50 p-4 rounded-2xl border border-purple-200/70 space-y-3 text-xs">
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-purple-700 font-bold text-[11px]">Tarif Kargo (IDR):</span>
+                        <span class="text-lg font-black text-purple-950">
+                            Rp {{ number_format($shipment->total_cost ?: 15000000, 0, ',', '.') }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-purple-700/80 leading-relaxed">
+                        Anda dapat membayar tagihan ini menggunakan <strong>IDR, USD, SGD, atau MYR</strong> dengan konversi kurs otomatis tanpa reload.
+                    </p>
+                    <a href="{{ route('shipments.payment', $shipment->id) }}"
+                        class="block w-full py-2.5 px-4 text-center rounded-xl font-black text-xs text-white bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-md shadow-purple-300 transition-all hover:scale-[1.01]">
+                        Pilih Mata Uang &amp; Bayar Sekarang &rarr;
+                    </a>
+                </div>
+                @endif
+            </div>
 
             <!-- Live Weather Integration Widget (Pastel Deep Plum/Purple) -->
             @if($weather)
@@ -450,6 +546,33 @@
     </div>
 </div>
 
+@php
+    $originData = [
+        'lat' => $shipment->origin?->latitude ? (float) $shipment->origin->latitude : null,
+        'lng' => $shipment->origin?->longitude ? (float) $shipment->origin->longitude : null,
+        'name' => ($shipment->origin?->name ?? 'Origin') . ' (Origin)'
+    ];
+
+    $destinationData = [
+        'lat' => $shipment->destination?->latitude ? (float) $shipment->destination->latitude : null,
+        'lng' => $shipment->destination?->longitude ? (float) $shipment->destination->longitude : null,
+        'name' => ($shipment->destination?->name ?? 'Destination') . ' (Destination)'
+    ];
+
+    $eventsData = $shipment->trackingEvents
+        ->filter(fn ($e) => !empty($e->latitude) && !empty($e->longitude))
+        ->map(fn ($e) => [
+            'lat' => (float) $e->latitude,
+            'lng' => (float) $e->longitude,
+            'name' => $e->location_name,
+            'status' => $e->status,
+            'time' => $e->event_time?->format('d M Y H:i'),
+            'is_exception' => (bool) $e->is_exception,
+        ])
+        ->values()
+        ->toArray();
+@endphp
+
 @push('scripts')
 <script>
     function openResolveModal(id, title) {
@@ -460,28 +583,9 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         // Collect coordinates
-        const origin = @json([
-            'lat' => $shipment->origin?->latitude,
-            'lng' => $shipment->origin?->longitude,
-            'name' => $shipment->origin?->name . ' (Origin)'
-        ]);
-
-        const destination = @json([
-            'lat' => $shipment->destination?->latitude,
-            'lng' => $shipment->destination?->longitude,
-            'name' => $shipment->destination?->name . ' (Destination)'
-        ]);
-
-        const events = @json($shipment->trackingEvents->map(function ($e) {
-            return [
-                'lat' => $e->latitude,
-                'lng' => $e->longitude,
-                'name' => $e->location_name,
-                'status' => $e->status,
-                'time' => $e->event_time?->format('d M Y H:i'),
-                'is_exception' => $e->is_exception,
-            ];
-        })->filter(fn ($e) => !empty($e['lat']) && !empty($e['lng']))->values());
+        const origin = @json($originData);
+        const destination = @json($destinationData);
+        const events = @json($eventsData);
 
         // Initialize Leaflet Map
         const centerLat = origin.lat || 0;

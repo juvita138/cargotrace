@@ -45,3 +45,4 @@ class ExternalServiceTest extends TestCase
         $this->assertArrayHasKey('condition', $result);
     }
 }
+

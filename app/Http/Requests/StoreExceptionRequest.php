@@ -26,3 +26,4 @@ class StoreExceptionRequest extends FormRequest
         ];
     }
 }
+

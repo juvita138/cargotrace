@@ -19,6 +19,9 @@ class Shipment extends Model
     public const DELAY_ON_TIME = 'ON_TIME';
     public const DELAY_DELAYED = 'DELAYED';
 
+    public const PAYMENT_UNPAID = 'UNPAID';
+    public const PAYMENT_PAID = 'PAID';
+
     protected $fillable = [
         'shipment_number',
         'reference_number',
@@ -29,6 +32,13 @@ class Shipment extends Model
         'cargo_type',
         'weight_kg',
         'volume_cbm',
+        'total_cost',
+        'currency_code',
+        'exchange_rate',
+        'paid_amount',
+        'payment_status',
+        'payment_method',
+        'paid_at',
         'expected_departure',
         'actual_departure',
         'expected_arrival',
@@ -50,10 +60,24 @@ class Shipment extends Model
             'expected_arrival' => 'datetime',
             'estimated_arrival' => 'datetime',
             'actual_arrival' => 'datetime',
+            'paid_at' => 'datetime',
             'weight_kg' => 'float',
             'volume_cbm' => 'float',
+            'total_cost' => 'float',
+            'exchange_rate' => 'float',
+            'paid_amount' => 'float',
             'delay_hours' => 'integer',
         ];
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->payment_status === self::PAYMENT_PAID;
+    }
+
+    public function currency()
+    {
+        return $this->belongsTo(Currency::class, 'currency_code', 'code');
     }
 
     public function user()
@@ -154,3 +178,4 @@ class Shipment extends Model
         return $query;
     }
 }
+

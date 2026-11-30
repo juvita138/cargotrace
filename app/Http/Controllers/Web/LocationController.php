@@ -38,3 +38,4 @@ class LocationController extends Controller
             ->with('success', "Location {$location->name} added successfully.");
     }
 }
+

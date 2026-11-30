@@ -88,6 +88,60 @@
         </div>
     </div>
 
+    <!-- Global Fleet Live Tracking Map (Slide 5 & 10) -->
+    <div id="live-locations" class="scroll-mt-20 bg-white rounded-3xl border border-purple-200/80 shadow-sm shadow-purple-900/5 overflow-hidden">
+        <div class="p-6 border-b border-purple-100/80 bg-gradient-to-r from-purple-50/60 via-violet-50/40 to-white flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <div class="flex items-center space-x-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-violet-500 animate-pulse"></span>
+                    <span class="text-[11px] font-bold text-violet-700 uppercase tracking-widest">Global Fleet Visibility</span>
+                </div>
+                <h2 class="text-lg font-black text-purple-950 tracking-tight mt-0.5">Interactive Real-Time Fleet Map</h2>
+                <p class="text-xs text-purple-800/70">Geographical positioning of all active consignments across ocean lanes &amp; air corridors</p>
+            </div>
+
+            <!-- Map Interactive Filter Controls -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="filterFleetMap('all')" id="btnFilterAll" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-purple-600 text-white shadow-sm shadow-purple-400/40">
+                    Semua Rute ({{ count($mapShipments) }})
+                </button>
+                <button type="button" onclick="filterFleetMap('transit')" id="btnFilterTransit" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-purple-100/70 text-purple-800 hover:bg-purple-200/70">
+                    In Transit ({{ $inTransitCount }})
+                </button>
+                <button type="button" onclick="filterFleetMap('delayed')" id="btnFilterDelayed" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-amber-100/70 text-amber-800 hover:bg-amber-200/70">
+                    Delayed ({{ $delayedCount }})
+                </button>
+                <button type="button" onclick="resetMapFleetView()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-white border border-purple-200 text-purple-700 hover:bg-purple-50">
+                    ⟲ Reset View
+                </button>
+            </div>
+        </div>
+
+        <!-- Leaflet Map Container -->
+        <div class="relative">
+            <div id="globalFleetMap" class="w-full h-[440px] z-0"></div>
+
+            <!-- Floating Quick Summary Legend on top-right of map -->
+            <div class="absolute top-4 right-4 z-[400] bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-purple-200 shadow-md text-[11px] text-purple-950 font-bold hidden sm:flex items-center space-x-3.5">
+                <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 mr-1.5 shadow-sm"></span>Origin</span>
+                <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-violet-500 mr-1.5 shadow-sm animate-pulse"></span>Current / In Transit</span>
+                <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 mr-1.5 shadow-sm"></span>Delayed / Exception</span>
+                <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-purple-900 mr-1.5 shadow-sm"></span>Destination</span>
+            </div>
+        </div>
+
+        <!-- Map Footer with corridor preview -->
+        <div class="px-6 py-3 bg-purple-50/40 border-t border-purple-100/80 flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs text-purple-800/80 gap-2">
+            <div class="flex items-center space-x-2">
+                <span class="font-bold text-purple-950">Active Corridors:</span>
+                <span>Jakarta &rarr; Rotterdam &bull; Singapore &rarr; Los Angeles &bull; Jakarta &rarr; Sydney &bull; Jakarta &rarr; Frankfurt</span>
+            </div>
+            <div class="text-[11px] text-purple-600 font-medium">
+                Klik pin atau rute di peta untuk popup rute &bull; Klik <a href="{{ route('shipments.index') }}" class="font-bold text-purple-800 underline hover:text-purple-950">Shipments</a> untuk daftar lengkap
+            </div>
+        </div>
+    </div>
+
     <!-- Charts Section Pastel (Chart.js, Slide 10 & 14) -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Chart 1: Status Distribution -->
@@ -149,6 +203,17 @@
                                 @if($s->reference_number)
                                 <div class="text-[10px] text-purple-400 font-normal">{{ $s->reference_number }}</div>
                                 @endif
+                                <div class="mt-0.5">
+                                    @if($s->isPaid())
+                                    <span class="inline-flex items-center text-[9px] font-bold text-emerald-800 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-200">
+                                        &#10003; Lunas ({{ $s->currency_code }} {{ number_format($s->paid_amount, 2) }})
+                                    </span>
+                                    @else
+                                    <a href="{{ route('shipments.payment', $s->id) }}" class="inline-flex items-center text-[9px] font-bold text-amber-900 bg-amber-100/90 px-1.5 py-0.5 rounded border border-amber-200 hover:bg-amber-200">
+                                        Bayar: Rp {{ number_format($s->total_cost ?: 15000000, 0, ',', '.') }} &rarr;
+                                    </a>
+                                    @endif
+                                </div>
                             </td>
                             <td class="py-3 px-4 text-slate-700">
                                 <div><span class="font-bold text-purple-900">{{ $s->origin?->city }}</span> &rarr; <span class="font-bold text-purple-900">{{ $s->destination?->city }}</span></div>
@@ -307,6 +372,161 @@
                 }
             }
         });
+
+        // 3. Interactive Global Fleet Live Leaflet Map
+        const mapShipments = @json($mapShipments);
+        const fleetMap = L.map('globalFleetMap', {
+            scrollWheelZoom: false
+        }).setView([20, 40], 2.5);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(fleetMap);
+
+        // Custom Pin Generator with Pastel styling
+        function createFleetPin(color, isPulsing = false) {
+            const pulse = isPulsing ? 'animate-pulse' : '';
+            return L.divIcon({
+                className: 'custom-fleet-pin',
+                html: `<div style="background-color: ${color}; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #ffffff; box-shadow: 0 2px 8px rgba(67,24,120,0.35);" class="${pulse}"></div>`,
+                iconSize: [14, 14],
+                iconAnchor: [7, 7],
+                popupAnchor: [0, -10]
+            });
+        }
+
+        const mapLayerGroup = L.layerGroup().addTo(fleetMap);
+        let allCoordinates = [];
+
+        function drawFleetCorridors(filter = 'all') {
+            mapLayerGroup.clearLayers();
+            allCoordinates = [];
+
+            mapShipments.forEach(function (s) {
+                if (filter === 'transit' && !s.is_transit) return;
+                if (filter === 'delayed' && !s.is_delayed) return;
+
+                // 1. Polyline Corridor
+                if (s.route_points && s.route_points.length >= 2) {
+                    const strokeColor = s.is_delayed ? '#F59E0B' : '#8B5CF6';
+                    const poly = L.polyline(s.route_points, {
+                        color: strokeColor,
+                        weight: 3.5,
+                        opacity: 0.85,
+                        dashArray: '6, 8'
+                    });
+                    mapLayerGroup.addLayer(poly);
+                }
+
+                // 2. Origin Marker
+                if (s.origin_coord) {
+                    allCoordinates.push(s.origin_coord);
+                    const origMarker = L.marker(s.origin_coord, {
+                        icon: createFleetPin('#34D399')
+                    });
+                    origMarker.bindPopup(`
+                        <div style="font-family: inherit; font-size: 11px;">
+                            <span style="background-color: #D1FAE5; color: #065F46; padding: 2px 6px; border-radius: 9999px; font-weight: bold; font-size: 9px;">ORIGIN PORT</span>
+                            <div style="font-weight: bold; color: #1E1B4B; margin-top: 4px; font-size: 12px;">${s.origin}</div>
+                            <div style="color: #6B7280; font-size: 10px;">Consignment: <strong>${s.shipment_number}</strong></div>
+                        </div>
+                    `);
+                    mapLayerGroup.addLayer(origMarker);
+                }
+
+                // 3. Current Waypoint Marker
+                if (s.current_coord) {
+                    allCoordinates.push(s.current_coord);
+                    const currentPinColor = s.is_delayed ? '#FB7185' : '#8B5CF6';
+                    const currMarker = L.marker(s.current_coord, {
+                        icon: createFleetPin(currentPinColor, true)
+                    });
+
+                    const statusPill = s.is_delayed
+                        ? `<span style="background-color: #FEF3C7; color: #92400E; padding: 2px 7px; border-radius: 9999px; font-weight: bold; font-size: 10px;">DELAYED</span>`
+                        : `<span style="background-color: #EDE9FE; color: #5B21B6; padding: 2px 7px; border-radius: 9999px; font-weight: bold; font-size: 10px;">${s.status_label || s.status}</span>`;
+
+                    currMarker.bindPopup(`
+                        <div style="font-family: inherit; font-size: 12px; min-width: 210px; padding: 2px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <strong style="color: #3F255C; font-size: 13px;">${s.shipment_number}</strong>
+                                ${statusPill}
+                            </div>
+                            <div style="color: #7C3AED; font-weight: bold; font-size: 11px; margin-bottom: 4px;">
+                                ${s.carrier} (${s.carrier_mode})
+                            </div>
+                            <div style="font-size: 11px; color: #4B5563; line-height: 1.4; margin-bottom: 8px;">
+                                <div><strong>Rute:</strong> ${s.origin} &rarr; ${s.destination}</div>
+                                <div><strong>Posisi:</strong> ${s.current_location}</div>
+                            </div>
+                            <div style="border-top: 1px solid #F3E8FF; padding-top: 6px;">
+                                <a href="${s.url}" style="display: block; text-align: center; background: linear-gradient(to right, #8B5CF6, #6D28D9); color: #ffffff; padding: 5px 10px; border-radius: 8px; font-weight: bold; font-size: 11px; text-decoration: none;">
+                                    Detail Pelacakan &amp; Rute &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    `);
+                    mapLayerGroup.addLayer(currMarker);
+                }
+
+                // 4. Destination Marker
+                if (s.dest_coord) {
+                    allCoordinates.push(s.dest_coord);
+                    const destMarker = L.marker(s.dest_coord, {
+                        icon: createFleetPin('#581C87')
+                    });
+                    destMarker.bindPopup(`
+                        <div style="font-family: inherit; font-size: 11px;">
+                            <span style="background-color: #EDE9FE; color: #581C87; padding: 2px 6px; border-radius: 9999px; font-weight: bold; font-size: 9px;">DESTINATION PORT</span>
+                            <div style="font-weight: bold; color: #1E1B4B; margin-top: 4px; font-size: 12px;">${s.destination}</div>
+                            <div style="color: #6B7280; font-size: 10px;">Consignment: <strong>${s.shipment_number}</strong></div>
+                        </div>
+                    `);
+                    mapLayerGroup.addLayer(destMarker);
+                }
+            });
+
+            if (allCoordinates.length > 0) {
+                fleetMap.fitBounds(L.latLngBounds(allCoordinates), { padding: [40, 40], maxZoom: 5 });
+            }
+        }
+
+        // Draw initially
+        drawFleetCorridors('all');
+
+        // Handle Map Invalidation after layout settled
+        setTimeout(() => {
+            fleetMap.invalidateSize();
+        }, 300);
+
+        // Filter Handlers
+        window.filterFleetMap = function(type) {
+            ['btnFilterAll', 'btnFilterTransit', 'btnFilterDelayed'].forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) {
+                    btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-purple-100/70 text-purple-800 hover:bg-purple-200/70';
+                }
+            });
+
+            if (type === 'all') {
+                document.getElementById('btnFilterAll').className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-purple-600 text-white shadow-sm shadow-purple-400/40';
+            } else if (type === 'transit') {
+                document.getElementById('btnFilterTransit').className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-purple-600 text-white shadow-sm shadow-purple-400/40';
+            } else if (type === 'delayed') {
+                document.getElementById('btnFilterDelayed').className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-amber-600 text-white shadow-sm shadow-amber-400/40';
+            }
+
+            drawFleetCorridors(type);
+        };
+
+        window.resetMapFleetView = function() {
+            if (allCoordinates.length > 0) {
+                fleetMap.fitBounds(L.latLngBounds(allCoordinates), { padding: [40, 40], maxZoom: 5 });
+            } else {
+                fleetMap.setView([20, 40], 2.5);
+            }
+        };
     });
 </script>
 @endpush

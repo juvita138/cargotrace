@@ -109,6 +109,17 @@
                             @if($s->reference_number)
                             <div class="text-[10px] text-purple-400 font-normal">{{ $s->reference_number }}</div>
                             @endif
+                            <div class="mt-1">
+                                @if($s->isPaid())
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                    &#10003; Lunas: {{ $s->currency_code }} {{ number_format($s->paid_amount, 2) }}
+                                </span>
+                                @else
+                                <a href="{{ route('shipments.payment', $s->id) }}" class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-amber-100/80 text-amber-900 border border-amber-200 hover:bg-amber-200 transition">
+                                    Tagihan: Rp {{ number_format($s->total_cost ?: 15000000, 0, ',', '.') }} &rarr;
+                                </a>
+                                @endif
+                            </div>
                         </td>
                         <td class="py-3 px-4 text-slate-700">
                             <div class="font-bold text-purple-900">{{ $s->customer?->name }}</div>
@@ -155,6 +166,11 @@
                             </div>
                         </td>
                         <td class="py-3 px-4 text-right space-x-2">
+                            @if(!$s->isPaid())
+                            <a href="{{ route('shipments.payment', $s->id) }}" class="inline-flex items-center text-xs font-bold text-emerald-600 hover:text-emerald-800">
+                                Bayar
+                            </a>
+                            @endif
                             <a href="{{ route('shipments.show', $s->id) }}" class="inline-flex items-center text-xs font-bold text-purple-700 hover:text-purple-900">
                                 View
                             </a>

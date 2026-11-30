@@ -30,3 +30,4 @@ class UpdateShipmentRequest extends FormRequest
         ];
     }
 }
+

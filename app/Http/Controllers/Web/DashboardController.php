@@ -87,6 +87,59 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        // Global Map Shipments: Active & recent consignments with geo coordinates
+        $mapShipments = (clone $shipmentQuery)
+            ->with(['carrier', 'origin', 'destination', 'latestEvent', 'trackingEvents'])
+            ->get()
+            ->map(function ($s) {
+                $originCoord = ($s->origin?->latitude && $s->origin?->longitude)
+                    ? [(float) $s->origin->latitude, (float) $s->origin->longitude]
+                    : null;
+                $destCoord = ($s->destination?->latitude && $s->destination?->longitude)
+                    ? [(float) $s->destination->latitude, (float) $s->destination->longitude]
+                    : null;
+
+                $latest = $s->latestEvent;
+                $currentCoord = ($latest?->latitude && $latest?->longitude)
+                    ? [(float) $latest->latitude, (float) $latest->longitude]
+                    : ($originCoord ?? $destCoord);
+
+                // Build polyline points in chronological order
+                $routePoints = [];
+                if ($originCoord) {
+                    $routePoints[] = $originCoord;
+                }
+                foreach ($s->trackingEvents as $ev) {
+                    if ($ev->latitude && $ev->longitude) {
+                        $routePoints[] = [(float) $ev->latitude, (float) $ev->longitude];
+                    }
+                }
+                if ($destCoord) {
+                    $routePoints[] = $destCoord;
+                }
+
+                return [
+                    'id' => $s->id,
+                    'shipment_number' => $s->shipment_number,
+                    'status' => $s->current_status,
+                    'status_label' => $s->status_label,
+                    'delay_status' => $s->delay_status,
+                    'carrier' => $s->carrier?->name ?? 'N/A',
+                    'carrier_mode' => $s->carrier?->mode ?? 'SEA',
+                    'origin' => $s->origin?->name ?? 'Origin',
+                    'destination' => $s->destination?->name ?? 'Destination',
+                    'current_location' => $latest?->location_name ?? ($s->origin?->name ?? 'Current Position'),
+                    'current_coord' => $currentCoord,
+                    'origin_coord' => $originCoord,
+                    'dest_coord' => $destCoord,
+                    'route_points' => $routePoints,
+                    'url' => route('shipments.show', $s->id),
+                    'is_delayed' => $s->delay_status === Shipment::DELAY_DELAYED,
+                    'is_delivered' => $s->current_status === Shipment::STATUS_DELIVERED,
+                    'is_transit' => $s->current_status === Shipment::STATUS_IN_TRANSIT,
+                ];
+            });
+
         return view('dashboard.index', compact(
             'totalShipments',
             'inTransitCount',
@@ -98,7 +151,9 @@ class DashboardController extends Controller
             'statusChartData',
             'carrierCounts',
             'recentShipments',
-            'recentExceptions'
+            'recentExceptions',
+            'mapShipments'
         ));
     }
 }
+

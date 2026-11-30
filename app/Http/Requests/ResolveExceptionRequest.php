@@ -18,3 +18,4 @@ class ResolveExceptionRequest extends FormRequest
         ];
     }
 }
+

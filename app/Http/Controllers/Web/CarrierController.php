@@ -38,3 +38,4 @@ class CarrierController extends Controller
             ->with('success', "Carrier {$carrier->name} added successfully.");
     }
 }
+

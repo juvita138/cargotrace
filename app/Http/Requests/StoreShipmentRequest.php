@@ -38,3 +38,4 @@ class StoreShipmentRequest extends FormRequest
         ];
     }
 }
+

@@ -181,4 +181,38 @@ class ShipmentLifecycleTest extends TestCase
         $response = $this->actingAs($this->customer2)->get("/shipments/{$shipment1->id}");
         $response->assertStatus(403);
     }
+
+    public function test_authorized_user_can_view_shipment_details_page(): void
+    {
+        $shipment = $this->shipmentService->createShipment([
+            'user_id' => $this->customer1->id,
+            'carrier_id' => $this->carrier->id,
+            'origin_id' => $this->origin->id,
+            'destination_id' => $this->destination->id,
+            'cargo_type' => 'Retail Electronics',
+            'weight_kg' => 250,
+            'volume_cbm' => 1.5,
+            'expected_departure' => now(),
+            'expected_arrival' => now()->addDays(3),
+        ], $this->operator);
+
+        // Admin can view
+        $this->actingAs($this->admin)
+            ->get("/shipments/{$shipment->id}")
+            ->assertStatus(200)
+            ->assertSee($shipment->shipment_number);
+
+        // Operator can view
+        $this->actingAs($this->operator)
+            ->get("/shipments/{$shipment->id}")
+            ->assertStatus(200)
+            ->assertSee($shipment->shipment_number);
+
+        // Owner customer can view
+        $this->actingAs($this->customer1)
+            ->get("/shipments/{$shipment->id}")
+            ->assertStatus(200)
+            ->assertSee($shipment->shipment_number);
+    }
 }
+

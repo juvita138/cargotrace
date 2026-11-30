@@ -29,3 +29,4 @@ class WeatherController extends Controller
         ]);
     }
 }
+

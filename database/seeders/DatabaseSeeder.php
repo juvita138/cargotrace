@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(CurrencySeeder::class);
+
         $etaService = app(EtaService::class);
 
         // 1. Create Users (Admin, Operator, Customer)

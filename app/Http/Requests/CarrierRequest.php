@@ -25,3 +25,4 @@ class CarrierRequest extends FormRequest
         ];
     }
 }
+

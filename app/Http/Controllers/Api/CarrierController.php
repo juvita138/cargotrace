@@ -45,3 +45,4 @@ class CarrierController extends Controller
         ], 201);
     }
 }
+

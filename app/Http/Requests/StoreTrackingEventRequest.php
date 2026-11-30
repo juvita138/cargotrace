@@ -26,3 +26,4 @@ class StoreTrackingEventRequest extends FormRequest
         ];
     }
 }
+

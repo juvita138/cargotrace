@@ -45,3 +45,4 @@ class LocationController extends Controller
         ], 201);
     }
 }
+

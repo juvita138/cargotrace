@@ -15,3 +15,4 @@ class InvalidStatusTransitionException extends Exception
         parent::__construct($msg, 422);
     }
 }
+

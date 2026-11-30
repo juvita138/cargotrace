@@ -88,3 +88,4 @@ class TrackingEventTest extends TestCase
         ]);
     }
 }
+

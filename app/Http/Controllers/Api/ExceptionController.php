@@ -45,3 +45,4 @@ class ExceptionController extends Controller
         ]);
     }
 }
+

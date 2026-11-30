@@ -26,3 +26,4 @@ class LocationRequest extends FormRequest
         ];
     }
 }
+

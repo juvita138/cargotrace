@@ -10,6 +10,7 @@ use App\Http\Requests\StoreShipmentRequest;
 use App\Http\Requests\StoreTrackingEventRequest;
 use App\Http\Requests\UpdateShipmentRequest;
 use App\Models\Carrier;
+use App\Models\Currency;
 use App\Models\Location;
 use App\Models\Shipment;
 use App\Models\ShipmentException;
@@ -97,6 +98,7 @@ class ShipmentController extends Controller
             'carrier',
             'origin',
             'destination',
+            'currency',
             'items',
             'trackingEvents' => fn ($q) => $q->orderBy('event_time', 'asc'),
             'exceptions' => fn ($q) => $q->orderBy('detected_at', 'desc'),
@@ -120,8 +122,9 @@ class ShipmentController extends Controller
         }
 
         $locations = Location::all();
+        $currencies = Currency::where('is_active', true)->get();
 
-        return view('shipments.show', compact('shipment', 'weather', 'locations'));
+        return view('shipments.show', compact('shipment', 'weather', 'locations', 'currencies'));
     }
 
     public function edit(int $id): View
@@ -213,3 +216,4 @@ class ShipmentController extends Controller
             ->with('success', 'Exception marked as resolved.');
     }
 }
+

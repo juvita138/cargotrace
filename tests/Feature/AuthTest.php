@@ -95,3 +95,4 @@ class AuthTest extends TestCase
             ]);
     }
 }
+

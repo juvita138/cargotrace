@@ -104,3 +104,4 @@ class EtaDelayRuleTest extends TestCase
         $this->assertEquals('HIGH', $result['delay_severity']); // Exceeds custom 12h threshold!
     }
 }
+
