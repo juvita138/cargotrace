@@ -103,7 +103,7 @@
             <!-- Map Interactive Filter Controls -->
             <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="filterFleetMap('all')" id="btnFilterAll" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-purple-600 text-white shadow-sm shadow-purple-400/40">
-                    Semua Rute ({{ count($mapShipments) }})
+                    All Routes ({{ count($mapShipments) }})
                 </button>
                 <button type="button" onclick="filterFleetMap('transit')" id="btnFilterTransit" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-purple-100/70 text-purple-800 hover:bg-purple-200/70">
                     In Transit ({{ $inTransitCount }})
@@ -137,7 +137,7 @@
                 <span>Jakarta &rarr; Rotterdam &bull; Singapore &rarr; Los Angeles &bull; Jakarta &rarr; Sydney &bull; Jakarta &rarr; Frankfurt</span>
             </div>
             <div class="text-[11px] text-purple-600 font-medium">
-                Klik pin atau rute di peta untuk popup rute &bull; Klik <a href="{{ route('shipments.index') }}" class="font-bold text-purple-800 underline hover:text-purple-950">Shipments</a> untuk daftar lengkap
+                Click a pin or route on the map for details &bull; Click <a href="{{ route('shipments.index') }}" class="font-bold text-purple-800 underline hover:text-purple-950">Shipments</a> to view the full list
             </div>
         </div>
     </div>
@@ -206,15 +206,15 @@
                                 <div class="mt-0.5">
                                     @if($s->isPaid())
                                     <span class="inline-flex items-center text-[9px] font-bold text-emerald-800 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-200">
-                                        &#10003; Lunas ({{ $s->currency_code }} {{ number_format($s->paid_amount, 2) }})
+                                        &#10003; Paid ({{ $s->currency_code }} {{ number_format($s->paid_amount, 2) }})
                                     </span>
                                     @elseif(Auth::user()->isCustomer())
                                     <a href="{{ route('shipments.payment', $s->id) }}" class="inline-flex items-center text-[9px] font-bold text-amber-900 bg-amber-100/90 px-1.5 py-0.5 rounded border border-amber-200 hover:bg-amber-200">
-                                        Bayar: Rp {{ number_format($s->total_cost ?: 15000000, 0, ',', '.') }} &rarr;
+                                        Pay: Rp {{ number_format($s->total_cost ?: 15000000, 0, ',', '.') }} &rarr;
                                     </a>
                                     @else
                                     <span class="inline-flex items-center text-[9px] font-bold text-amber-900 bg-amber-100/90 px-1.5 py-0.5 rounded border border-amber-200">
-                                        Belum dibayar: Rp {{ number_format($s->total_cost ?: 15000000, 0, ',', '.') }}
+                                        Unpaid: Rp {{ number_format($s->total_cost ?: 15000000, 0, ',', '.') }}
                                     </span>
                                     @endif
                                 </div>
@@ -461,12 +461,12 @@
                                 ${s.carrier} (${s.carrier_mode})
                             </div>
                             <div style="font-size: 11px; color: #4B5563; line-height: 1.4; margin-bottom: 8px;">
-                                <div><strong>Rute:</strong> ${s.origin} &rarr; ${s.destination}</div>
-                                <div><strong>Posisi:</strong> ${s.current_location}</div>
+                                <div><strong>Route:</strong> ${s.origin} &rarr; ${s.destination}</div>
+                                <div><strong>Position:</strong> ${s.current_location}</div>
                             </div>
                             <div style="border-top: 1px solid #F3E8FF; padding-top: 6px;">
                                 <a href="${s.url}" style="display: block; text-align: center; background: linear-gradient(to right, #8B5CF6, #6D28D9); color: #ffffff; padding: 5px 10px; border-radius: 8px; font-weight: bold; font-size: 11px; text-decoration: none;">
-                                    Detail Pelacakan &amp; Rute &rarr;
+                                    Tracking &amp; Route Details &rarr;
                                 </a>
                             </div>
                         </div>

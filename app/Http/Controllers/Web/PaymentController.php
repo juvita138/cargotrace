@@ -29,11 +29,11 @@ class PaymentController extends Controller
         $user = Auth::user();
 
         if (! $user->isCustomer()) {
-            abort(403, 'Halaman pembayaran hanya dapat diakses oleh customer.');
+            abort(403, 'Only customers can access the payment page.');
         }
 
         if ($shipment->user_id !== $user->id) {
-            abort(403, 'Anda tidak memiliki hak akses untuk pembayaran pengiriman ini.');
+            abort(403, 'You are not authorized to pay for this shipment.');
         }
 
         $currencies = Currency::where('is_active', true)->get();
@@ -50,11 +50,11 @@ class PaymentController extends Controller
         $user = Auth::user();
 
         if (! $user->isCustomer()) {
-            abort(403, 'Pembayaran hanya dapat diproses oleh customer.');
+            abort(403, 'Only customers can process payments.');
         }
 
         if ($shipment->user_id !== $user->id) {
-            abort(403, 'Anda tidak memiliki otorisasi untuk melakukan pembayaran ini.');
+            abort(403, 'You are not authorized to make this payment.');
         }
 
         $request->validate([
@@ -65,18 +65,18 @@ class PaymentController extends Controller
         // Prevent double payment
         if ($shipment->isPaid()) {
             return redirect()->route('shipments.show', $shipment->id)
-                ->with('info', "Pengiriman #{$shipment->shipment_number} sudah lunas terbayar sebelumnya.");
+                ->with('info', "Shipment #{$shipment->shipment_number} has already been paid.");
         }
 
-        // Rule 3: Ambil exchange_rate mata uang langsung dari database (jangan percaya frontend)
+        // Read the exchange rate directly from the database; never trust frontend input.
         $currency = Currency::where('code', $request->currency_code)
             ->where('is_active', true)
             ->firstOrFail();
 
         $exchangeRate = (float) $currency->exchange_rate;
 
-        // Rule 3: Hitung ulang nominal konversi di backend controller
-        // Base currency adalah IDR: paid_amount = round(total_cost / exchange_rate, 2)
+        // Recalculate the converted amount in the backend.
+        // The base currency is IDR: paid_amount = round(total_cost / exchange_rate, 2).
         $baseCostIdr = (float) ($shipment->total_cost ?: 15000000.00);
         $paidAmount = $currency->convertFromIdr($baseCostIdr);
         $paymentMethod = $request->input('payment_method', 'Bank Transfer (BCA/Mandiri)');
@@ -87,7 +87,7 @@ class PaymentController extends Controller
             'currency_code' => $shipment->currency_code,
         ];
 
-        // Rule 3: Simpan currency_code, exchange_rate, dan paid_amount ke database
+        // Persist the currency code, exchange rate, and paid amount.
         $shipment->update([
             'currency_code' => $currency->code,
             'exchange_rate' => $exchangeRate,
@@ -117,8 +117,8 @@ class PaymentController extends Controller
         // In-app Notification for customer
         Notification::create([
             'user_id' => $shipment->user_id,
-            'title' => "Pembayaran Terkonfirmasi: #{$shipment->shipment_number}",
-            'message' => "Pembayaran sebesar {$currency->format($paidAmount)} ({$currency->code}) untuk pengiriman #{$shipment->shipment_number} telah berhasil diverifikasi dan lunas.",
+            'title' => "Payment Confirmed: #{$shipment->shipment_number}",
+            'message' => "Your payment of {$currency->format($paidAmount)} ({$currency->code}) for shipment #{$shipment->shipment_number} has been verified and marked as paid.",
             'type' => 'INFO',
             'link' => route('shipments.show', $shipment->id),
             'is_read' => false,
@@ -126,10 +126,10 @@ class PaymentController extends Controller
 
         $formattedPaid = $currency->format($paidAmount);
         $rateNote = $currency->code === 'IDR'
-            ? 'Mata Uang Dasar (IDR)'
-            : "Kurs: 1 {$currency->code} = Rp ".number_format($exchangeRate, 0, ',', '.');
+            ? 'Base Currency (IDR)'
+            : "Exchange rate: 1 {$currency->code} = Rp ".number_format($exchangeRate, 0, ',', '.');
 
         return redirect()->route('shipments.show', $shipment->id)
-            ->with('success', "Pembayaran berhasil! Total terbayar: {$formattedPaid} ({$rateNote}). Status pengiriman kini LUNAS.");
+            ->with('success', "Payment successful! Total paid: {$formattedPaid} ({$rateNote}). Shipment status is now PAID.");
     }
 }

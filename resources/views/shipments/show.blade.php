@@ -39,12 +39,12 @@
                     @if($shipment->isPaid())
                     <span class="px-3 py-1 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>
-                        LUNAS ({{ $shipment->currency_code }} {{ number_format($shipment->paid_amount, 2) }})
+                        PAID ({{ $shipment->currency_code }} {{ number_format($shipment->paid_amount, 2) }})
                     </span>
                     @else
                     <span class="px-3 py-1 text-[11px] font-bold rounded-full bg-amber-100 text-amber-900 border border-amber-300 flex items-center">
                         <span class="w-2 h-2 rounded-full bg-amber-500 mr-1.5 animate-pulse"></span>
-                        BELUM BAYAR
+                        UNPAID
                     </span>
                     @endif
                 </div>
@@ -64,7 +64,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
                     </svg>
-                    <span>Bayar Multi-Currency &rarr;</span>
+                    <span>Pay in Multiple Currencies &rarr;</span>
                 </a>
                 @else
                 <a href="{{ route('shipments.payment', $shipment->id) }}"
@@ -72,7 +72,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                    <span>Lihat Bukti Bayar</span>
+                    <span>View Payment Receipt</span>
                 </a>
                 @endif
                 @endif
@@ -234,11 +234,11 @@
                 <div class="flex items-center justify-between pb-3 border-b border-purple-100">
                     <div>
                         <span class="text-[9px] font-black uppercase tracking-widest text-purple-500">Billing &amp; Settlement</span>
-                        <h2 class="text-xs font-bold text-purple-950 uppercase tracking-wider mt-0.5">Status Pembayaran</h2>
+                        <h2 class="text-xs font-bold text-purple-950 uppercase tracking-wider mt-0.5">Payment Status</h2>
                     </div>
                     @if($shipment->isPaid())
                     <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>LUNAS
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>PAID
                     </span>
                     @else
                     <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 flex items-center">
@@ -251,18 +251,18 @@
                 <!-- Paid Breakdown -->
                 <div class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 space-y-2 text-xs">
                     <div class="flex items-baseline justify-between">
-                        <span class="text-emerald-800 font-bold text-[11px]">Nominal Terbayar:</span>
+                        <span class="text-emerald-800 font-bold text-[11px]">Amount Paid:</span>
                         <span class="text-base font-black text-emerald-950 font-mono">
                             {{ $shipment->currency?->symbol ?? $shipment->currency_code }} {{ number_format($shipment->paid_amount, 2) }} {{ $shipment->currency_code }}
                         </span>
                     </div>
                     <div class="text-[11px] text-emerald-900/80 pt-1 border-t border-emerald-200/60 space-y-1">
                         <div class="flex justify-between">
-                            <span>Kurs Transaksi:</span>
+                            <span>Transaction Exchange Rate:</span>
                             <span class="font-bold">1 {{ $shipment->currency_code }} = Rp {{ number_format($shipment->exchange_rate, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span>Tarif Dasar IDR:</span>
+                            <span>Base Price (IDR):</span>
                             <span>Rp {{ number_format($shipment->total_cost, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between">
@@ -270,7 +270,7 @@
                             <span class="font-bold">{{ $shipment->payment_method ?? 'Bank Transfer' }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span>Waktu Pembayaran:</span>
+                            <span>Payment Time:</span>
                             <span>{{ $shipment->paid_at?->format('d M Y H:i') }}</span>
                         </div>
                     </div>
@@ -278,9 +278,9 @@
                 @if(Auth::user()->isAdmin() && $paymentBreakdown->isNotEmpty())
                 <div class="bg-purple-50/70 p-4 rounded-2xl border border-purple-200 space-y-3 text-xs">
                     <div>
-                        <h3 class="font-black text-purple-950">Ringkasan Nilai Pembayaran</h3>
+                        <h3 class="font-black text-purple-950">Payment Amount Summary</h3>
                         <p class="text-[10px] text-purple-700 mt-1">
-                            Nominal dibayar memakai kurs transaksi; mata uang lain dihitung dengan kurs database saat ini.
+                            The amount paid uses the transaction exchange rate; equivalents in other currencies use the current database rates.
                         </p>
                     </div>
                     <div class="space-y-2">
@@ -292,7 +292,7 @@
                             <span class="font-black text-purple-950">
                                 {{ $conversion['formatted_amount'] }}
                                 @if($conversion['is_paid_currency'])
-                                <span class="text-[9px] text-emerald-700">(Dibayar)</span>
+                                <span class="text-[9px] text-emerald-700">(Paid)</span>
                                 @endif
                             </span>
                         </div>
@@ -305,29 +305,29 @@
                 <!-- Unpaid CTA with Multi-Currency preview -->
                 <div class="bg-purple-50/50 p-4 rounded-2xl border border-purple-200/70 space-y-3 text-xs">
                     <div class="flex items-baseline justify-between">
-                        <span class="text-purple-700 font-bold text-[11px]">Tarif Kargo (IDR):</span>
+                        <span class="text-purple-700 font-bold text-[11px]">Freight Charge (IDR):</span>
                         <span class="text-lg font-black text-purple-950">
                             Rp {{ number_format($shipment->total_cost ?: 15000000, 0, ',', '.') }}
                         </span>
                     </div>
                     <p class="text-[11px] text-purple-700/80 leading-relaxed">
-                        Anda dapat membayar tagihan ini menggunakan <strong>IDR, USD, SGD, atau MYR</strong> dengan konversi kurs otomatis tanpa reload.
+                        You can pay this bill in <strong>IDR, USD, SGD, or MYR</strong> with automatic exchange-rate conversion and no page reload.
                     </p>
                     <a href="{{ route('shipments.payment', $shipment->id) }}"
                         class="block w-full py-2.5 px-4 text-center rounded-xl font-black text-xs text-white bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-md shadow-purple-300 transition-all hover:scale-[1.01]">
-                        Pilih Mata Uang &amp; Bayar Sekarang &rarr;
+                        Choose Currency &amp; Pay Now &rarr;
                     </a>
                 </div>
                 @else
                 <div class="bg-purple-50/50 p-4 rounded-2xl border border-purple-200/70 space-y-3 text-xs">
                     <div class="flex items-baseline justify-between">
-                        <span class="text-purple-700 font-bold text-[11px]">Tarif Kargo (IDR):</span>
+                        <span class="text-purple-700 font-bold text-[11px]">Freight Charge (IDR):</span>
                         <span class="text-lg font-black text-purple-950">
                             Rp {{ number_format($shipment->total_cost ?: 15000000, 0, ',', '.') }}
                         </span>
                     </div>
                     <p class="text-[11px] text-purple-700/80 leading-relaxed">
-                        Menunggu pembayaran dari customer.
+                        Awaiting customer payment.
                     </p>
                 </div>
                 @endif

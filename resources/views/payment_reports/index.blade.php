@@ -8,38 +8,38 @@
         <span class="text-[11px] font-bold text-purple-700 uppercase tracking-widest">Financial Report</span>
         <h1 class="text-2xl font-black text-purple-950 mt-1">Customer Payment Report</h1>
         <p class="text-xs text-purple-800/70 mt-1">
-            Total ekuivalen dihitung dari nominal dan kurs yang tercatat saat transaksi.
-            Konversi ke mata uang lain menggunakan kurs database saat ini.
+            Equivalent totals are based on the amount and exchange rate recorded at transaction time.
+            Conversions to other currencies use the current database exchange rates.
         </p>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-white p-5 rounded-3xl border border-purple-100 shadow-sm">
-            <span class="text-[10px] font-bold text-purple-500 uppercase tracking-wider">Total Ekuivalen IDR</span>
+            <span class="text-[10px] font-bold text-purple-500 uppercase tracking-wider">Total IDR Equivalent</span>
             <p class="text-xl font-black text-purple-950 mt-2">Rp {{ number_format($totalPaidIdr, 0, ',', '.') }}</p>
-            <p class="text-[10px] text-purple-500 mt-1">{{ $paymentCount }} transaksi lunas</p>
+            <p class="text-[10px] text-purple-500 mt-1">{{ $paymentCount }} completed payments</p>
         </div>
         @foreach($equivalents as $equivalent)
         <div class="bg-white p-5 rounded-3xl border border-purple-100 shadow-sm">
             <span class="text-[10px] font-bold text-purple-500 uppercase tracking-wider">{{ $equivalent['name'] }}</span>
             <p class="text-xl font-black text-purple-950 mt-2">{{ $equivalent['formatted_total'] }}</p>
-            <p class="text-[10px] text-purple-500 mt-1">Ekuivalen {{ $equivalent['code'] }}</p>
+            <p class="text-[10px] text-purple-500 mt-1">Equivalent in {{ $equivalent['code'] }}</p>
         </div>
         @endforeach
     </div>
 
     <div class="bg-white rounded-3xl border border-purple-100 shadow-sm overflow-hidden">
         <div class="p-5 border-b border-purple-100">
-            <h2 class="text-sm font-black text-purple-950">Total berdasarkan mata uang pembayaran</h2>
-            <p class="text-[11px] text-purple-500 mt-1">Jumlah aktual yang dibayar customer, dikelompokkan menurut mata uang transaksi.</p>
+            <h2 class="text-sm font-black text-purple-950">Totals by Payment Currency</h2>
+            <p class="text-[11px] text-purple-500 mt-1">Actual amounts paid by customers, grouped by transaction currency.</p>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-purple-50/70 text-purple-800 uppercase text-[10px]">
                     <tr>
-                        <th class="py-3 px-5">Mata uang</th>
-                        <th class="py-3 px-5">Jumlah transaksi</th>
-                        <th class="py-3 px-5 text-right">Total aktual dibayar</th>
+                        <th class="py-3 px-5">Currency</th>
+                        <th class="py-3 px-5">Transaction Count</th>
+                        <th class="py-3 px-5 text-right">Actual Amount Paid</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-purple-50">
@@ -53,7 +53,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="3" class="py-8 px-5 text-center text-purple-400">Belum ada pembayaran customer.</td>
+                        <td colspan="3" class="py-8 px-5 text-center text-purple-400">No customer payments yet.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -63,8 +63,8 @@
 
     <div class="bg-white rounded-3xl border border-purple-100 shadow-sm overflow-hidden">
         <div class="p-5 border-b border-purple-100">
-            <h2 class="text-sm font-black text-purple-950">Riwayat Pembayaran</h2>
-            <p class="text-[11px] text-purple-500 mt-1">Nominal aktual dan ekuivalen IDR per shipment.</p>
+            <h2 class="text-sm font-black text-purple-950">Payment History</h2>
+            <p class="text-[11px] text-purple-500 mt-1">Actual amount paid and IDR equivalent for each shipment.</p>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
@@ -72,16 +72,16 @@
                     <tr>
                         <th class="py-3 px-5">Customer</th>
                         <th class="py-3 px-5">Shipment</th>
-                        <th class="py-3 px-5">Dibayar</th>
-                        <th class="py-3 px-5 text-right">Ekuivalen IDR</th>
-                        <th class="py-3 px-5">Waktu</th>
+                        <th class="py-3 px-5">Paid</th>
+                        <th class="py-3 px-5 text-right">IDR Equivalent</th>
+                        <th class="py-3 px-5">Date</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-purple-50">
                     @forelse($payments as $payment)
                     <tr>
                         <td class="py-3 px-5">
-                            <span class="font-bold text-purple-950">{{ $payment->customer?->name ?? 'Customer tidak tersedia' }}</span>
+                            <span class="font-bold text-purple-950">{{ $payment->customer?->name ?? 'Customer unavailable' }}</span>
                         </td>
                         <td class="py-3 px-5">
                             <a href="{{ route('shipments.show', $payment->id) }}" class="font-bold text-purple-700 hover:underline">
@@ -98,7 +98,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="5" class="py-8 px-5 text-center text-purple-400">Belum ada riwayat pembayaran.</td>
+                        <td colspan="5" class="py-8 px-5 text-center text-purple-400">No payment history yet.</td>
                     </tr>
                     @endforelse
                 </tbody>

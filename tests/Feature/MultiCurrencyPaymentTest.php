@@ -105,7 +105,7 @@ class MultiCurrencyPaymentTest extends TestCase
         $response = $this->actingAs($this->customer1)->get("/shipments/{$this->shipment1->id}/payment");
 
         $response->assertStatus(200);
-        $response->assertSee('Pembayaran Tagihan Pengiriman');
+        $response->assertSee('Shipment Payment');
         $response->assertSee('IDR');
         $response->assertSee('USD');
         $response->assertSee('SGD');
@@ -127,8 +127,8 @@ class MultiCurrencyPaymentTest extends TestCase
             $this->actingAs($staff)
                 ->get("/shipments/{$this->shipment1->id}")
                 ->assertOk()
-                ->assertSee('Status Pembayaran')
-                ->assertSee('Menunggu pembayaran dari customer.')
+                ->assertSee('Payment Status')
+                ->assertSee('Awaiting customer payment.')
                 ->assertDontSee(route('shipments.payment', $this->shipment1->id));
 
             $this->actingAs($staff)
@@ -167,17 +167,17 @@ class MultiCurrencyPaymentTest extends TestCase
         $this->actingAs($this->admin)
             ->get("/shipments/{$this->shipment1->id}")
             ->assertOk()
-            ->assertSee('Ringkasan Nilai Pembayaran')
+            ->assertSee('Payment Amount Summary')
             ->assertSee('$ 2,000.00')
             ->assertSee('Rp 32.000.000')
             ->assertSee('S$ 2,666.67')
             ->assertSee('RM 8,888.89')
-            ->assertSeeText('Nominal dibayar memakai kurs transaksi; mata uang lain dihitung dengan kurs database saat ini.');
+            ->assertSeeText('The amount paid uses the transaction exchange rate; equivalents in other currencies use the current database rates.');
 
         $this->actingAs($this->operator)
             ->get("/shipments/{$this->shipment1->id}")
             ->assertOk()
-            ->assertDontSee('Ringkasan Nilai Pembayaran');
+            ->assertDontSee('Payment Amount Summary');
     }
 
     public function test_admin_payment_report_summarizes_paid_amounts_and_is_admin_only(): void
@@ -213,7 +213,7 @@ class MultiCurrencyPaymentTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Customer Payment Report')
-            ->assertSee('2 transaksi lunas')
+            ->assertSee('2 completed payments')
             ->assertSee('Rp 44.000.000')
             ->assertSee('$ 2,750.00')
             ->assertSee('S$ 3,666.67')
