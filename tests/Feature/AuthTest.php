@@ -16,6 +16,56 @@ class AuthTest extends TestCase
         $response = $this->get('/login');
         $response->assertStatus(200);
         $response->assertSee('Sign In to Dashboard');
+        $response->assertSee('Create an account');
+        $response->assertSee('autocomplete="username"', false);
+        $response->assertSee('aria-label="Show password"', false);
+        $response->assertSee('togglePasswordFieldVisibility()', false);
+        $response->assertDontSee('admin@cargotrace.test');
+        $response->assertDontSee('password123');
+        $response->assertDontSee('fillAndSubmit');
+    }
+
+    public function test_home_page_redirects_guests_to_login(): void
+    {
+        $this->get('/')->assertRedirect('/login');
+    }
+
+    public function test_guest_can_view_registration_page(): void
+    {
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('Create your account');
+    }
+
+    public function test_customer_can_create_an_account_without_assigning_a_privileged_role(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'New Customer',
+            'email' => 'new-customer@example.com',
+            'password' => 'secure-password',
+            'password_confirmation' => 'secure-password',
+            'role' => 'admin',
+        ]);
+
+        $response->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertDatabaseHas('users', [
+            'name' => 'New Customer',
+            'email' => 'new-customer@example.com',
+            'role' => 'customer',
+        ]);
+    }
+
+    public function test_registration_requires_matching_password_confirmation(): void
+    {
+        $this->from('/register')->post('/register', [
+            'name' => 'New Customer',
+            'email' => 'new-customer@example.com',
+            'password' => 'secure-password',
+            'password_confirmation' => 'different-password',
+        ])->assertRedirect('/register')->assertSessionHasErrors('password');
+
+        $this->assertDatabaseMissing('users', ['email' => 'new-customer@example.com']);
     }
 
     public function test_user_can_login_with_valid_credentials(): void
@@ -95,4 +145,3 @@ class AuthTest extends TestCase
             ]);
     }
 }
-

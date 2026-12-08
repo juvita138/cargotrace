@@ -24,6 +24,34 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    public function showRegistrationForm(): View|RedirectResponse
+    {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
+        return view('auth.register');
+    }
+
+    public function register(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+            'role' => 'customer',
+        ]);
+
+        return redirect()->route('login')
+            ->with('success', 'Your account has been created. You can now sign in.');
+    }
+
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -62,4 +90,3 @@ class AuthController extends Controller
         return redirect()->route('login')->with('info', 'You have been logged out.');
     }
 }
-

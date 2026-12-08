@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Carrier;
 use App\Models\Location;
 use App\Models\Shipment;
-use App\Models\ShipmentException;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -16,9 +15,13 @@ class ApiShipmentTest extends TestCase
     use RefreshDatabase;
 
     protected User $operator;
+
     protected User $customer;
+
     protected Carrier $carrier;
+
     protected Location $origin;
+
     protected Location $destination;
 
     protected function setUp(): void
@@ -68,6 +71,39 @@ class ApiShipmentTest extends TestCase
             ]);
     }
 
+    public function test_api_search_filters_and_paginates_shipments(): void
+    {
+        Sanctum::actingAs($this->operator);
+
+        foreach ([
+            ['CT-API-SEARCH-001', 'Fragile ceramics', Shipment::STATUS_IN_TRANSIT],
+            ['CT-API-SEARCH-002', 'Fragile ceramics', Shipment::STATUS_IN_TRANSIT],
+            ['CT-API-SEARCH-003', 'Fragile ceramics', Shipment::STATUS_DELIVERED],
+        ] as [$number, $cargo, $status]) {
+            Shipment::create([
+                'shipment_number' => $number,
+                'user_id' => $this->customer->id,
+                'carrier_id' => $this->carrier->id,
+                'origin_id' => $this->origin->id,
+                'destination_id' => $this->destination->id,
+                'cargo_type' => $cargo,
+                'expected_departure' => now(),
+                'expected_arrival' => now()->addDays(4),
+                'estimated_arrival' => now()->addDays(4),
+                'current_status' => $status,
+            ]);
+        }
+
+        $response = $this->getJson('/api/shipments?search=Fragile&status=IN_TRANSIT&per_page=1&page=2');
+
+        $response->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('meta.per_page', 1)
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.current_status', Shipment::STATUS_IN_TRANSIT);
+    }
+
     public function test_operator_can_create_shipment_via_api(): void
     {
         Sanctum::actingAs($this->operator);
@@ -109,7 +145,7 @@ class ApiShipmentTest extends TestCase
             'expected_departure' => now(),
             'expected_arrival' => now()->addDays(4),
             'estimated_arrival' => now()->addDays(4),
-            'current_status' => 'CREATED',
+            'current_status' => 'PICKED_UP',
         ]);
 
         $payload = [
@@ -130,6 +166,43 @@ class ApiShipmentTest extends TestCase
                     'location_name' => 'Strait of Malacca Checkpoint',
                 ],
             ]);
+    }
+
+    public function test_api_rejects_and_audits_invalid_tracking_transition(): void
+    {
+        Sanctum::actingAs($this->operator);
+
+        $shipment = Shipment::create([
+            'shipment_number' => 'CT-API-INVALID-TRK',
+            'user_id' => $this->customer->id,
+            'carrier_id' => $this->carrier->id,
+            'origin_id' => $this->origin->id,
+            'destination_id' => $this->destination->id,
+            'cargo_type' => 'Machine Parts',
+            'expected_departure' => now(),
+            'expected_arrival' => now()->addDays(4),
+            'estimated_arrival' => now()->addDays(4),
+            'current_status' => Shipment::STATUS_CREATED,
+        ]);
+
+        $response = $this->postJson("/api/shipments/{$shipment->id}/tracking", [
+            'status' => Shipment::STATUS_IN_TRANSIT,
+            'location_name' => 'Singapore Hub',
+            'description' => 'Attempted to skip lifecycle milestones.',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Status transition from CREATED to IN_TRANSIT is prohibited by business rules. Terminal statuses like DELIVERED cannot be reverted.',
+            ]);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'STATUS_TRANSITION_REJECTED',
+            'auditable_type' => Shipment::class,
+            'auditable_id' => $shipment->id,
+        ]);
+        $this->assertDatabaseMissing('tracking_events', ['shipment_id' => $shipment->id]);
     }
 
     public function test_operator_can_raise_and_resolve_exception_via_api(): void
@@ -175,4 +248,3 @@ class ApiShipmentTest extends TestCase
             ]);
     }
 }
-

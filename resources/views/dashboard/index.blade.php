@@ -208,10 +208,14 @@
                                     <span class="inline-flex items-center text-[9px] font-bold text-emerald-800 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-200">
                                         &#10003; Lunas ({{ $s->currency_code }} {{ number_format($s->paid_amount, 2) }})
                                     </span>
-                                    @else
+                                    @elseif(Auth::user()->isCustomer())
                                     <a href="{{ route('shipments.payment', $s->id) }}" class="inline-flex items-center text-[9px] font-bold text-amber-900 bg-amber-100/90 px-1.5 py-0.5 rounded border border-amber-200 hover:bg-amber-200">
                                         Bayar: Rp {{ number_format($s->total_cost ?: 15000000, 0, ',', '.') }} &rarr;
                                     </a>
+                                    @else
+                                    <span class="inline-flex items-center text-[9px] font-bold text-amber-900 bg-amber-100/90 px-1.5 py-0.5 rounded border border-amber-200">
+                                        Belum dibayar: Rp {{ number_format($s->total_cost ?: 15000000, 0, ',', '.') }}
+                                    </span>
                                     @endif
                                 </div>
                             </td>

@@ -51,6 +51,7 @@ class ShipmentService
         }
 
         $allowed = $this->allowedTransitions[$currentStatus] ?? [];
+
         return in_array($newStatus, $allowed, true);
     }
 
@@ -64,11 +65,11 @@ class ShipmentService
                 $data['shipment_number'] = $this->generateShipmentNumber();
             }
 
-            if (!isset($data['current_status'])) {
+            if (! isset($data['current_status'])) {
                 $data['current_status'] = Shipment::STATUS_CREATED;
             }
 
-            if (!isset($data['estimated_arrival']) && isset($data['expected_arrival'])) {
+            if (! isset($data['estimated_arrival']) && isset($data['expected_arrival'])) {
                 $data['estimated_arrival'] = $data['expected_arrival'];
             }
 
@@ -77,7 +78,7 @@ class ShipmentService
             $shipment->save();
 
             // Create items if provided
-            if (!empty($data['items']) && is_array($data['items'])) {
+            if (! empty($data['items']) && is_array($data['items'])) {
                 foreach ($data['items'] as $item) {
                     $shipment->items()->create($item);
                 }
@@ -93,7 +94,7 @@ class ShipmentService
                 'location_name' => $shipment->origin?->name ?? 'Origin Port',
                 'latitude' => $shipment->origin?->latitude,
                 'longitude' => $shipment->origin?->longitude,
-                'description' => "Shipment created and registered in CargoTrace system.",
+                'description' => 'Shipment created and registered in CargoTrace system.',
                 'is_exception' => false,
                 'created_by' => $actor?->id,
             ]);
@@ -137,13 +138,7 @@ class ShipmentService
             return $shipment;
         }
 
-        if (!$this->canTransition($oldStatus, $newStatus)) {
-            throw new InvalidStatusTransitionException(
-                $oldStatus,
-                $newStatus,
-                "Status transition from {$oldStatus} to {$newStatus} is prohibited by business rules. Terminal statuses like DELIVERED cannot be reverted."
-            );
-        }
+        $this->assertCanTransition($shipment, $newStatus, $actor);
 
         return DB::transaction(function () use ($shipment, $oldStatus, $newStatus, $actor, $description, $locationData) {
             $oldValues = $shipment->toArray();
@@ -152,13 +147,13 @@ class ShipmentService
 
             // Handle timestamps based on milestone status
             if ($newStatus === Shipment::STATUS_PICKED_UP || $newStatus === Shipment::STATUS_IN_TRANSIT) {
-                if (!$shipment->actual_departure) {
+                if (! $shipment->actual_departure) {
                     $shipment->actual_departure = now();
                 }
             }
 
             if ($newStatus === Shipment::STATUS_DELIVERED) {
-                if (!$shipment->actual_arrival) {
+                if (! $shipment->actual_arrival) {
                     $shipment->actual_arrival = now();
                 }
             }
@@ -171,7 +166,7 @@ class ShipmentService
             $latitude = $locationData['latitude'] ?? null;
             $longitude = $locationData['longitude'] ?? null;
 
-            if (!$locationName) {
+            if (! $locationName) {
                 if ($newStatus === Shipment::STATUS_DELIVERED) {
                     $locationId = $shipment->destination_id;
                     $locationName = $shipment->destination?->name ?? 'Destination';
@@ -226,6 +221,13 @@ class ShipmentService
      */
     public function updateShipment(Shipment $shipment, array $data, ?User $actor = null): Shipment
     {
+        if (
+            isset($data['current_status'])
+            && $data['current_status'] !== $shipment->current_status
+        ) {
+            $this->assertCanTransition($shipment, $data['current_status'], $actor);
+        }
+
         return DB::transaction(function () use ($shipment, $data, $actor) {
             $oldValues = $shipment->toArray();
 
@@ -287,10 +289,33 @@ class ShipmentService
     public function generateShipmentNumber(): string
     {
         do {
-            $number = 'CT-' . date('Y') . '-' . strtoupper(Str::random(5));
+            $number = 'CT-'.date('Y').'-'.strtoupper(Str::random(5));
         } while (Shipment::where('shipment_number', $number)->exists());
 
         return $number;
     }
-}
 
+    public function assertCanTransition(Shipment $shipment, string $newStatus, ?User $actor = null): void
+    {
+        $oldStatus = $shipment->current_status;
+
+        if ($this->canTransition($oldStatus, $newStatus)) {
+            return;
+        }
+
+        $this->auditService->log(
+            $actor,
+            'STATUS_TRANSITION_REJECTED',
+            Shipment::class,
+            $shipment->id,
+            ['current_status' => $oldStatus],
+            ['attempted_status' => $newStatus]
+        );
+
+        throw new InvalidStatusTransitionException(
+            $oldStatus,
+            $newStatus,
+            "Status transition from {$oldStatus} to {$newStatus} is prohibited by business rules. Terminal statuses like DELIVERED cannot be reverted."
+        );
+    }
+}

@@ -57,6 +57,7 @@
 
             <!-- Action Controls -->
             <div class="flex flex-wrap items-center gap-2">
+                @if(Auth::user()->isCustomer())
                 @if(!$shipment->isPaid())
                 <a href="{{ route('shipments.payment', $shipment->id) }}"
                     class="px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-md shadow-emerald-200 transition-all hover:scale-[1.02] flex items-center space-x-1.5">
@@ -73,6 +74,7 @@
                     </svg>
                     <span>Lihat Bukti Bayar</span>
                 </a>
+                @endif
                 @endif
 
                 @if(Auth::user()->canManageShipments())
@@ -273,7 +275,33 @@
                         </div>
                     </div>
                 </div>
+                @if(Auth::user()->isAdmin() && $paymentBreakdown->isNotEmpty())
+                <div class="bg-purple-50/70 p-4 rounded-2xl border border-purple-200 space-y-3 text-xs">
+                    <div>
+                        <h3 class="font-black text-purple-950">Ringkasan Nilai Pembayaran</h3>
+                        <p class="text-[10px] text-purple-700 mt-1">
+                            Nominal dibayar memakai kurs transaksi; mata uang lain dihitung dengan kurs database saat ini.
+                        </p>
+                    </div>
+                    <div class="space-y-2">
+                        @foreach($paymentBreakdown as $conversion)
+                        <div class="flex items-center justify-between border-t border-purple-100 pt-2">
+                            <span class="font-semibold text-purple-800">
+                                {{ $conversion['name'] }} ({{ $conversion['code'] }})
+                            </span>
+                            <span class="font-black text-purple-950">
+                                {{ $conversion['formatted_amount'] }}
+                                @if($conversion['is_paid_currency'])
+                                <span class="text-[9px] text-emerald-700">(Dibayar)</span>
+                                @endif
+                            </span>
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
                 @else
+                @if(Auth::user()->isCustomer())
                 <!-- Unpaid CTA with Multi-Currency preview -->
                 <div class="bg-purple-50/50 p-4 rounded-2xl border border-purple-200/70 space-y-3 text-xs">
                     <div class="flex items-baseline justify-between">
@@ -290,6 +318,19 @@
                         Pilih Mata Uang &amp; Bayar Sekarang &rarr;
                     </a>
                 </div>
+                @else
+                <div class="bg-purple-50/50 p-4 rounded-2xl border border-purple-200/70 space-y-3 text-xs">
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-purple-700 font-bold text-[11px]">Tarif Kargo (IDR):</span>
+                        <span class="text-lg font-black text-purple-950">
+                            Rp {{ number_format($shipment->total_cost ?: 15000000, 0, ',', '.') }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-purple-700/80 leading-relaxed">
+                        Menunggu pembayaran dari customer.
+                    </p>
+                </div>
+                @endif
                 @endif
             </div>
 

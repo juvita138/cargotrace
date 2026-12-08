@@ -8,13 +8,13 @@ use App\Models\TrackingEvent;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class TrackingService
 {
     public function __construct(
         protected AuditService $auditService,
-        protected EtaService $etaService
+        protected EtaService $etaService,
+        protected ShipmentService $shipmentService
     ) {}
 
     /**
@@ -24,8 +24,19 @@ class TrackingService
     {
         // Validate event time
         $eventTime = isset($data['event_time']) ? Carbon::parse($data['event_time']) : now();
+        $eventStatus = strtoupper($data['status'] ?? '');
+        $updatesLifecycle = in_array($eventStatus, [
+            Shipment::STATUS_BOOKED,
+            Shipment::STATUS_PICKED_UP,
+            Shipment::STATUS_IN_TRANSIT,
+            Shipment::STATUS_DELIVERED,
+        ], true);
 
-        return DB::transaction(function () use ($shipment, $data, $eventTime, $actor) {
+        if ($updatesLifecycle) {
+            $this->shipmentService->assertCanTransition($shipment, $eventStatus, $actor);
+        }
+
+        return DB::transaction(function () use ($shipment, $data, $eventTime, $actor, $eventStatus, $updatesLifecycle) {
             $event = TrackingEvent::create([
                 'shipment_id' => $shipment->id,
                 'status' => $data['status'] ?? $shipment->current_status,
@@ -40,21 +51,15 @@ class TrackingService
             ]);
 
             // Update shipment's current status if matching valid milestone and not terminal
-            $eventStatus = strtoupper($data['status'] ?? '');
-            if (in_array($eventStatus, [
-                Shipment::STATUS_BOOKED,
-                Shipment::STATUS_PICKED_UP,
-                Shipment::STATUS_IN_TRANSIT,
-                Shipment::STATUS_DELIVERED
-            ])) {
+            if ($updatesLifecycle) {
                 if ($shipment->current_status !== Shipment::STATUS_DELIVERED && $shipment->current_status !== Shipment::STATUS_CANCELLED) {
                     $shipment->current_status = $eventStatus;
 
-                    if ($eventStatus === Shipment::STATUS_DELIVERED && !$shipment->actual_arrival) {
+                    if ($eventStatus === Shipment::STATUS_DELIVERED && ! $shipment->actual_arrival) {
                         $shipment->actual_arrival = $eventTime;
                     }
 
-                    if (($eventStatus === Shipment::STATUS_PICKED_UP || $eventStatus === Shipment::STATUS_IN_TRANSIT) && !$shipment->actual_departure) {
+                    if (($eventStatus === Shipment::STATUS_PICKED_UP || $eventStatus === Shipment::STATUS_IN_TRANSIT) && ! $shipment->actual_departure) {
                         $shipment->actual_departure = $eventTime;
                     }
 
@@ -63,7 +68,7 @@ class TrackingService
             }
 
             // If new estimated arrival provided with event, update and re-evaluate delay
-            if (!empty($data['new_estimated_arrival'])) {
+            if (! empty($data['new_estimated_arrival'])) {
                 $shipment->estimated_arrival = Carbon::parse($data['new_estimated_arrival']);
                 $this->etaService->applyDelayEvaluation($shipment, true);
             }
@@ -91,4 +96,3 @@ class TrackingService
         });
     }
 }
-

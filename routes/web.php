@@ -1,12 +1,13 @@
 <?php
 
-use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\AuditLogController;
+use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CarrierController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\LocationController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\PaymentController;
+use App\Http\Controllers\Web\PaymentReportController;
 use App\Http\Controllers\Web\ShipmentController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,14 +20,14 @@ use Illuminate\Support\Facades\Route;
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
+Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('register')->middleware('guest');
+Route::post('/register', [AuthController::class, 'register'])->middleware('guest');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::get('/', function () { return redirect()->route('login'); })->name('home');
+Route::get('/', fn () => redirect()->route('login'))->name('home');
 
 // Authenticated Web App Routes
 Route::middleware('auth')->group(function () {
-    // Redirect root to login page
-    Route::get('/', function () { return redirect()->route('login'); })->name('home');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Shipments
@@ -39,8 +40,15 @@ Route::middleware('auth')->group(function () {
     Route::delete('/shipments/{id}', [ShipmentController::class, 'destroy'])->name('shipments.destroy')->middleware('role:admin');
 
     // Customer Multi-Currency Payment
-    Route::get('/shipments/{id}/payment', [PaymentController::class, 'show'])->name('shipments.payment');
-    Route::post('/shipments/{id}/payment', [PaymentController::class, 'process'])->name('shipments.payment.process');
+    Route::get('/shipments/{id}/payment', [PaymentController::class, 'show'])
+        ->name('shipments.payment')
+        ->middleware('role:customer');
+    Route::post('/shipments/{id}/payment', [PaymentController::class, 'process'])
+        ->name('shipments.payment.process')
+        ->middleware('role:customer');
+    Route::get('/payment-reports', [PaymentReportController::class, 'index'])
+        ->name('payment_reports.index')
+        ->middleware('role:admin');
 
     // Tracking Events & Exceptions
     Route::post('/shipments/{id}/tracking', [ShipmentController::class, 'addTracking'])->name('shipments.tracking.store')->middleware('role:admin,operator');

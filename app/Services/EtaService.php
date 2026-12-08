@@ -25,9 +25,9 @@ class EtaService
         $estimated = Carbon::parse($shipment->estimated_arrival);
 
         if ($estimated->gt($expected)) {
-            // Calculate delay in full hours (round up to nearest integer hour)
+            // Round delay duration to the nearest whole hour.
             $diffSeconds = abs($estimated->diffInSeconds($expected));
-            $delayHours = (int) ceil($diffSeconds / 3600);
+            $delayHours = (int) round($diffSeconds / 3600);
 
             // Determine severity
             if ($customThresholdHours !== null) {

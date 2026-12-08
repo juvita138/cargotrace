@@ -69,7 +69,7 @@ class ShipmentController extends Controller
     public function create(): View
     {
         $user = Auth::user();
-        if (!$user->canManageShipments()) {
+        if (! $user->canManageShipments()) {
             abort(403, 'Unauthorized.');
         }
 
@@ -123,14 +123,35 @@ class ShipmentController extends Controller
 
         $locations = Location::all();
         $currencies = Currency::where('is_active', true)->get();
+        $paymentBreakdown = collect();
 
-        return view('shipments.show', compact('shipment', 'weather', 'locations', 'currencies'));
+        if ($user->isAdmin() && $shipment->isPaid()) {
+            $paidAmountInIdr = $shipment->currency_code === 'IDR'
+                ? (float) $shipment->paid_amount
+                : (float) $shipment->paid_amount * (float) $shipment->exchange_rate;
+
+            $paymentBreakdown = $currencies->map(function (Currency $currency) use ($shipment, $paidAmountInIdr) {
+                $isPaidCurrency = $currency->code === $shipment->currency_code;
+                $amount = $isPaidCurrency
+                    ? (float) $shipment->paid_amount
+                    : $currency->convertFromIdr($paidAmountInIdr);
+
+                return [
+                    'code' => $currency->code,
+                    'name' => $currency->name,
+                    'formatted_amount' => $currency->format($amount),
+                    'is_paid_currency' => $isPaidCurrency,
+                ];
+            });
+        }
+
+        return view('shipments.show', compact('shipment', 'weather', 'locations', 'currencies', 'paymentBreakdown'));
     }
 
     public function edit(int $id): View
     {
         $user = Auth::user();
-        if (!$user->canManageShipments()) {
+        if (! $user->canManageShipments()) {
             abort(403, 'Unauthorized.');
         }
 
@@ -163,7 +184,7 @@ class ShipmentController extends Controller
     public function destroy(int $id): RedirectResponse
     {
         $user = Auth::user();
-        if (!$user->isAdmin()) {
+        if (! $user->isAdmin()) {
             abort(403, 'Only administrators can delete shipments.');
         }
 
@@ -178,11 +199,15 @@ class ShipmentController extends Controller
     {
         $shipment = Shipment::findOrFail($id);
 
-        $this->trackingService->addTrackingEvent(
-            $shipment,
-            $request->validated(),
-            Auth::user()
-        );
+        try {
+            $this->trackingService->addTrackingEvent(
+                $shipment,
+                $request->validated(),
+                Auth::user()
+            );
+        } catch (InvalidStatusTransitionException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('shipments.show', $shipment->id)
             ->with('success', 'New tracking checkpoint recorded.');
@@ -216,4 +241,3 @@ class ShipmentController extends Controller
             ->with('success', 'Exception marked as resolved.');
     }
 }
-

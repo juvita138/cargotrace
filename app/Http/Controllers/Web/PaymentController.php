@@ -28,8 +28,11 @@ class PaymentController extends Controller
 
         $user = Auth::user();
 
-        // Customer can only access their own shipment payment
-        if ($user->isCustomer() && $shipment->user_id !== $user->id) {
+        if (! $user->isCustomer()) {
+            abort(403, 'Halaman pembayaran hanya dapat diakses oleh customer.');
+        }
+
+        if ($shipment->user_id !== $user->id) {
             abort(403, 'Anda tidak memiliki hak akses untuk pembayaran pengiriman ini.');
         }
 
@@ -43,18 +46,21 @@ class PaymentController extends Controller
      */
     public function process(Request $request, int $id): RedirectResponse
     {
+        $shipment = Shipment::findOrFail($id);
+        $user = Auth::user();
+
+        if (! $user->isCustomer()) {
+            abort(403, 'Pembayaran hanya dapat diproses oleh customer.');
+        }
+
+        if ($shipment->user_id !== $user->id) {
+            abort(403, 'Anda tidak memiliki otorisasi untuk melakukan pembayaran ini.');
+        }
+
         $request->validate([
             'currency_code' => ['required', 'string', 'exists:currencies,code'],
             'payment_method' => ['nullable', 'string', 'max:100'],
         ]);
-
-        $shipment = Shipment::findOrFail($id);
-        $user = Auth::user();
-
-        // Security check: Customer can only pay for their own consignment
-        if ($user->isCustomer() && $shipment->user_id !== $user->id) {
-            abort(403, 'Anda tidak memiliki otorisasi untuk melakukan pembayaran ini.');
-        }
 
         // Prevent double payment
         if ($shipment->isPaid()) {
@@ -121,7 +127,7 @@ class PaymentController extends Controller
         $formattedPaid = $currency->format($paidAmount);
         $rateNote = $currency->code === 'IDR'
             ? 'Mata Uang Dasar (IDR)'
-            : "Kurs: 1 {$currency->code} = Rp " . number_format($exchangeRate, 0, ',', '.');
+            : "Kurs: 1 {$currency->code} = Rp ".number_format($exchangeRate, 0, ',', '.');
 
         return redirect()->route('shipments.show', $shipment->id)
             ->with('success', "Pembayaran berhasil! Total terbayar: {$formattedPaid} ({$rateNote}). Status pengiriman kini LUNAS.");

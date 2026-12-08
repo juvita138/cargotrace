@@ -3,7 +3,7 @@
 [![Laravel 11](https://img.shields.io/badge/Laravel-11.x-red.svg)](https://laravel.com)
 [![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-blue.svg)](https://php.net)
 [![MySQL 8 / MariaDB](https://img.shields.io/badge/MySQL-8%2B%20%7C%20MariaDB-orange.svg)](https://mariadb.org)
-[![Tests Passing](https://img.shields.io/badge/PHPUnit%20Tests-30%20Passed%20(99%20assertions)-brightgreen.svg)]()
+[![Tests Passing](https://img.shields.io/badge/PHPUnit%20Tests-46%20Passed%20(196%20assertions)-brightgreen.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-green.svg)]()
 
 > **Final Project Brief & Implementation** &bull; Web Programming 2 (UAS)  
@@ -140,14 +140,24 @@ CargoTrace strictly decouples HTTP delivery mechanics from core business rules v
 
 ## 5. Demo Credentials
 
-The login page includes **Fast 1-Click Demo Buttons** for rapid role testing:
+Guests are directed to the login page when visiting the application or a protected
+page. Use **Create an account** on the login screen to register a customer account;
+web registration does not allow choosing an administrator or operator role.
+
+The following locally seeded demo accounts can be entered manually on the login page:
 
 | Role | Email | Password | Access Scope |
 | :--- | :--- | :--- | :--- |
-| **Administrator** | `admin@cargotrace.test` | `password123` | Full access, delete privileges, manage carriers/locations, view audit log |
-| **Logistics Operator** | `operator@cargotrace.test` | `password123` | Manage shipments, record checkpoints, log & resolve exceptions |
-| **Customer (Consignee)** | `customer@cargotrace.test` | `password123` | View own consignments, live tracking map, and alerts (Scoped) |
+| **Administrator** | `admin@cargotrace.test` | `password123` | Manage shipments, view payment status and payment report, manage carriers/locations, view audit log |
+| **Logistics Operator** | `operator@cargotrace.test` | `password123` | Manage shipments, view payment status, record checkpoints, resolve exceptions |
+| **Customer (Consignee)** | `customer@cargotrace.test` | `password123` | View and pay own consignments using an available currency; view tracking and alerts |
 | **Customer 2** | `customer2@cargotrace.test` | `password123` | Alternate customer for testing strict authorization isolation |
+
+On a paid shipment's detail page, administrators can review the actual paid amount
+and its equivalents in the active currencies. Other-currency equivalents use the
+current exchange rates stored in the database.
+The admin sidebar also includes **Payment Reports**, with aggregate currency totals
+and shipment-by-shipment payment history. Visitors must sign in before accessing it.
 
 ---
 
@@ -222,7 +232,37 @@ The web application is immediately accessible at: **`http://127.0.0.1:8000`**
 
 ---
 
-## 8. Automated Testing & Verification
+## 8. Deploying to Railway
+
+The `.railway/railway.ts` file defines a Railway app service connected to the
+`master` branch and a managed MySQL database. It builds the frontend assets,
+runs pending migrations before each deployment, and uses `/up` as its health
+check.
+
+1. Push this repository to GitHub and create or select a Railway project and
+   environment. Generate an application key locally with
+   `php artisan key:generate --show`, then add it as the environment's shared
+   `APP_KEY` variable in Railway.
+2. Install the Railway CLI, authenticate, and link this directory to that
+   Railway project and environment:
+   ```bash
+   railway login
+   railway link
+   ```
+3. Preview the infrastructure changes with `railway config plan`. Review the
+   plan, then run `railway config apply` to create the app and MySQL services.
+4. Once Railway assigns the app a public HTTPS domain, set `APP_URL` to that
+   URL in the app service's variables. Deploy and verify the service's `/up`
+   health check.
+
+Never commit `.env`, `APP_KEY`, database credentials, or other secrets. The
+deployment runs migrations but deliberately does not seed demo accounts or
+data; create production users with unique, strong passwords. Database-backed
+sessions and cache are enabled so they survive app restarts.
+
+---
+
+## 9. Automated Testing & Verification
 
 CargoTrace includes a comprehensive automated test suite verifying authentication, authorization, business rules, tracking events, exceptions, external integrations, and REST API contracts.
 
@@ -239,12 +279,18 @@ PASS  Tests\Unit\ExampleTest
 PASS  Tests\Feature\ApiShipmentTest
 ✓ api shipments index requires authentication
 ✓ authenticated operator can list shipments
+✓ api search filters and paginates shipments
 ✓ operator can create shipment via api
 ✓ operator can add tracking event via api
+✓ api rejects and audits invalid tracking transition
 ✓ operator can raise and resolve exception via api
 
 PASS  Tests\Feature\AuthTest
 ✓ user can view login page
+✓ home page redirects guests to login
+✓ guest can view registration page
+✓ customer can create an account without assigning a privileged role
+✓ registration requires matching password confirmation
 ✓ user can login with valid credentials
 ✓ user cannot login with invalid credentials
 ✓ unauthenticated user cannot access shipments
@@ -254,6 +300,7 @@ PASS  Tests\Feature\AuthTest
 PASS  Tests\Feature\EtaDelayRuleTest
 ✓ shipment on time when estimated equals expected
 ✓ low severity delay between 1 and 6 hours
+✓ fractional delay is rounded to the nearest hour
 ✓ medium severity delay between 7 and 24 hours
 ✓ high severity delay above 24 hours
 ✓ custom scenario threshold evaluation
@@ -266,6 +313,12 @@ PASS  Tests\Feature\ExceptionManagementTest
 ✓ operator can raise exception
 ✓ operator can resolve exception
 
+PASS  Tests\Feature\MultiCurrencyPaymentTest
+✓ currency payment scenarios and authorization checks
+✓ admin and operator only see payment status
+✓ admin sees paid amounts in all active currencies
+✓ admin payment report summarizes paid amounts and is admin only
+
 PASS  Tests\Feature\ExternalServiceTest
 ✓ weather service handles successful api response
 ✓ weather service gracefully falls back on timeout or error
@@ -274,20 +327,21 @@ PASS  Tests\Feature\ShipmentLifecycleTest
 ✓ operator can create shipment
 ✓ customer cannot create shipment
 ✓ valid lifecycle status transitions
-✓ prohibits invalid status transition from delivered
+✓ invalid status update is rejected and audited
 ✓ customer cannot view another customers shipment
+✓ authorized user can view shipment details
 
 PASS  Tests\Feature\TrackingEventTest
 ✓ add tracking event does not overwrite previous events
 ✓ adding tracking event notifies customer
+✓ invalid tracking transition is rejected and audited
 
-Tests:    30 passed (99 assertions)
-Duration: 2.27s
+Tests:    46 passed (196 assertions)
 ```
 
 ---
 
-## 9. Third-Party Libraries & Attributions
+## 10. Third-Party Libraries & Attributions
 
 * **Laravel Framework**: MIT License &bull; Taylor Otwell & Laravel Community
 * **Leaflet.js**: BSD 2-Clause License &bull; Vladimir Agafonkin & Leaflet contributors

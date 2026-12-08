@@ -16,6 +16,7 @@ class EtaDelayRuleTest extends TestCase
     use RefreshDatabase;
 
     protected EtaService $etaService;
+
     protected Shipment $shipment;
 
     protected function setUp(): void
@@ -67,6 +68,17 @@ class EtaDelayRuleTest extends TestCase
         $this->assertEquals('LOW', $result['delay_severity']);
     }
 
+    public function test_fractional_delay_is_rounded_to_the_nearest_hour(): void
+    {
+        $this->shipment->expected_arrival = Carbon::parse('2026-11-25 12:00:00');
+        $this->shipment->estimated_arrival = Carbon::parse('2026-11-25 13:30:00');
+
+        $result = $this->etaService->evaluateDelay($this->shipment);
+
+        $this->assertEquals(2, $result['delay_hours']);
+        $this->assertEquals('LOW', $result['delay_severity']);
+    }
+
     public function test_medium_severity_delay_between_7_and_24_hours(): void
     {
         $this->shipment->expected_arrival = Carbon::parse('2026-11-25 12:00:00');
@@ -104,4 +116,3 @@ class EtaDelayRuleTest extends TestCase
         $this->assertEquals('HIGH', $result['delay_severity']); // Exceeds custom 12h threshold!
     }
 }
-

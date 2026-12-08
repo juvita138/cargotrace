@@ -16,12 +16,19 @@ class ShipmentLifecycleTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $operator;
+
     protected User $customer1;
+
     protected User $customer2;
+
     protected Carrier $carrier;
+
     protected Location $origin;
+
     protected Location $destination;
+
     protected ShipmentService $shipmentService;
 
     protected function setUp(): void
@@ -139,7 +146,7 @@ class ShipmentLifecycleTest extends TestCase
         $this->assertNotNull($shipment->actual_arrival);
     }
 
-    public function test_prohibits_invalid_status_transition_from_delivered(): void
+    public function test_invalid_status_update_is_rejected_and_audited(): void
     {
         $shipment = $this->shipmentService->createShipment([
             'user_id' => $this->customer1->id,
@@ -158,9 +165,20 @@ class ShipmentLifecycleTest extends TestCase
         $this->shipmentService->transitionStatus($shipment, Shipment::STATUS_IN_TRANSIT, $this->operator);
         $this->shipmentService->transitionStatus($shipment, Shipment::STATUS_DELIVERED, $this->operator);
 
-        // Terminal status DELIVERED must throw exception if attempting to revert
-        $this->expectException(InvalidStatusTransitionException::class);
-        $this->shipmentService->transitionStatus($shipment, Shipment::STATUS_CREATED, $this->operator);
+        try {
+            $this->shipmentService->updateShipment(
+                $shipment,
+                ['current_status' => Shipment::STATUS_CREATED],
+                $this->operator
+            );
+            $this->fail('A delivered shipment must not return to CREATED.');
+        } catch (InvalidStatusTransitionException) {
+            $this->assertDatabaseHas('audit_logs', [
+                'action' => 'STATUS_TRANSITION_REJECTED',
+                'auditable_type' => Shipment::class,
+                'auditable_id' => $shipment->id,
+            ]);
+        }
     }
 
     public function test_customer_cannot_view_another_customers_shipment(): void
@@ -215,4 +233,3 @@ class ShipmentLifecycleTest extends TestCase
             ->assertSee($shipment->shipment_number);
     }
 }
-

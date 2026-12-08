@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreExceptionRequest;
 use App\Http\Requests\StoreShipmentRequest;
 use App\Http\Requests\StoreTrackingEventRequest;
-use App\Http\Requests\StoreExceptionRequest;
 use App\Http\Requests\UpdateShipmentRequest;
 use App\Models\Shipment;
 use App\Services\ExceptionService;
@@ -90,7 +90,7 @@ class ShipmentController extends Controller
             'exceptions' => fn ($q) => $q->orderBy('detected_at', 'desc'),
         ])->find($id);
 
-        if (!$shipment) {
+        if (! $shipment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Shipment not found.',
@@ -115,7 +115,7 @@ class ShipmentController extends Controller
     {
         $shipment = Shipment::find($id);
 
-        if (!$shipment) {
+        if (! $shipment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Shipment not found.',
@@ -123,7 +123,7 @@ class ShipmentController extends Controller
         }
 
         $user = $request->user();
-        if (!$user->canManageShipments()) {
+        if (! $user->canManageShipments()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Forbidden. Operator or Admin privilege required.',
@@ -154,7 +154,7 @@ class ShipmentController extends Controller
     {
         $shipment = Shipment::find($id);
 
-        if (!$shipment) {
+        if (! $shipment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Shipment not found.',
@@ -162,7 +162,7 @@ class ShipmentController extends Controller
         }
 
         $user = $request->user();
-        if (!$user->isAdmin()) {
+        if (! $user->isAdmin()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Forbidden. Administrator privilege required to delete shipments.',
@@ -181,7 +181,7 @@ class ShipmentController extends Controller
     {
         $shipment = Shipment::find($id);
 
-        if (!$shipment) {
+        if (! $shipment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Shipment not found.',
@@ -211,7 +211,7 @@ class ShipmentController extends Controller
     {
         $shipment = Shipment::find($id);
 
-        if (!$shipment) {
+        if (! $shipment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Shipment not found.',
@@ -219,18 +219,25 @@ class ShipmentController extends Controller
         }
 
         $user = $request->user();
-        if (!$user->canManageShipments()) {
+        if (! $user->canManageShipments()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Forbidden. Operator or Admin privilege required.',
             ], 403);
         }
 
-        $event = $this->trackingService->addTrackingEvent(
-            $shipment,
-            $request->validated(),
-            $user
-        );
+        try {
+            $event = $this->trackingService->addTrackingEvent(
+                $shipment,
+                $request->validated(),
+                $user
+            );
+        } catch (InvalidStatusTransitionException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
 
         return response()->json([
             'success' => true,
@@ -243,7 +250,7 @@ class ShipmentController extends Controller
     {
         $shipment = Shipment::find($id);
 
-        if (!$shipment) {
+        if (! $shipment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Shipment not found.',
@@ -273,7 +280,7 @@ class ShipmentController extends Controller
     {
         $shipment = Shipment::find($id);
 
-        if (!$shipment) {
+        if (! $shipment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Shipment not found.',
@@ -281,7 +288,7 @@ class ShipmentController extends Controller
         }
 
         $user = $request->user();
-        if (!$user->canManageShipments()) {
+        if (! $user->canManageShipments()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Forbidden. Operator or Admin privilege required.',
@@ -301,4 +308,3 @@ class ShipmentController extends Controller
         ], 201);
     }
 }
-

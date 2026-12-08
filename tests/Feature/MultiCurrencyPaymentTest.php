@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
 use App\Models\Carrier;
 use App\Models\Currency;
 use App\Models\Location;
@@ -11,6 +10,7 @@ use App\Models\Shipment;
 use App\Models\User;
 use Database\Seeders\CurrencySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MultiCurrencyPaymentTest extends TestCase
@@ -18,11 +18,19 @@ class MultiCurrencyPaymentTest extends TestCase
     use RefreshDatabase;
 
     protected User $customer1;
+
     protected User $customer2;
+
     protected User $operator;
+
+    protected User $admin;
+
     protected Carrier $carrier;
+
     protected Location $origin;
+
     protected Location $destination;
+
     protected Shipment $shipment1;
 
     protected function setUp(): void
@@ -34,6 +42,7 @@ class MultiCurrencyPaymentTest extends TestCase
         $this->customer1 = User::factory()->create(['role' => 'customer']);
         $this->customer2 = User::factory()->create(['role' => 'customer']);
         $this->operator = User::factory()->create(['role' => 'operator']);
+        $this->admin = User::factory()->create(['role' => 'admin']);
 
         $this->carrier = Carrier::create([
             'name' => 'Maersk Line',
@@ -108,6 +117,123 @@ class MultiCurrencyPaymentTest extends TestCase
     {
         $response = $this->actingAs($this->customer2)->get("/shipments/{$this->shipment1->id}/payment");
         $response->assertStatus(403);
+    }
+
+    public function test_admin_and_operator_only_see_payment_status(): void
+    {
+        Http::fake();
+
+        foreach ([$this->admin, $this->operator] as $staff) {
+            $this->actingAs($staff)
+                ->get("/shipments/{$this->shipment1->id}")
+                ->assertOk()
+                ->assertSee('Status Pembayaran')
+                ->assertSee('Menunggu pembayaran dari customer.')
+                ->assertDontSee(route('shipments.payment', $this->shipment1->id));
+
+            $this->actingAs($staff)
+                ->get('/shipments')
+                ->assertOk()
+                ->assertDontSee(route('shipments.payment', $this->shipment1->id));
+
+            $this->actingAs($staff)
+                ->get("/shipments/{$this->shipment1->id}/payment")
+                ->assertForbidden();
+
+            $this->actingAs($staff)
+                ->post("/shipments/{$this->shipment1->id}/payment", ['currency_code' => 'USD'])
+                ->assertForbidden();
+        }
+
+        $this->assertDatabaseHas('shipments', [
+            'id' => $this->shipment1->id,
+            'payment_status' => Shipment::PAYMENT_UNPAID,
+        ]);
+    }
+
+    public function test_admin_sees_paid_amounts_in_all_active_currencies(): void
+    {
+        Http::fake();
+
+        $this->shipment1->update([
+            'payment_status' => Shipment::PAYMENT_PAID,
+            'currency_code' => 'USD',
+            'exchange_rate' => 16000,
+            'paid_amount' => 2000,
+            'payment_method' => 'Bank Transfer',
+            'paid_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get("/shipments/{$this->shipment1->id}")
+            ->assertOk()
+            ->assertSee('Ringkasan Nilai Pembayaran')
+            ->assertSee('$ 2,000.00')
+            ->assertSee('Rp 32.000.000')
+            ->assertSee('S$ 2,666.67')
+            ->assertSee('RM 8,888.89')
+            ->assertSeeText('Nominal dibayar memakai kurs transaksi; mata uang lain dihitung dengan kurs database saat ini.');
+
+        $this->actingAs($this->operator)
+            ->get("/shipments/{$this->shipment1->id}")
+            ->assertOk()
+            ->assertDontSee('Ringkasan Nilai Pembayaran');
+    }
+
+    public function test_admin_payment_report_summarizes_paid_amounts_and_is_admin_only(): void
+    {
+        $this->shipment1->update([
+            'payment_status' => Shipment::PAYMENT_PAID,
+            'currency_code' => 'USD',
+            'exchange_rate' => 16000,
+            'paid_amount' => 2000,
+            'paid_at' => now(),
+        ]);
+
+        Shipment::create([
+            'shipment_number' => 'CT-TEST-002',
+            'user_id' => $this->customer2->id,
+            'carrier_id' => $this->carrier->id,
+            'origin_id' => $this->origin->id,
+            'destination_id' => $this->destination->id,
+            'cargo_type' => 'Textiles',
+            'total_cost' => 12000000,
+            'payment_status' => Shipment::PAYMENT_PAID,
+            'currency_code' => 'SGD',
+            'exchange_rate' => 12000,
+            'paid_amount' => 1000,
+            'paid_at' => now()->subHour(),
+            'expected_departure' => now(),
+            'expected_arrival' => now()->addDays(3),
+            'estimated_arrival' => now()->addDays(3),
+            'current_status' => Shipment::STATUS_IN_TRANSIT,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('payment_reports.index'));
+
+        $response->assertOk()
+            ->assertSee('Customer Payment Report')
+            ->assertSee('2 transaksi lunas')
+            ->assertSee('Rp 44.000.000')
+            ->assertSee('$ 2,750.00')
+            ->assertSee('S$ 3,666.67')
+            ->assertSee('RM 12,222.22')
+            ->assertSee('$ 2,000.00')
+            ->assertSee('S$ 1,000.00');
+
+        $this->actingAs($this->operator)
+            ->get(route('payment_reports.index'))
+            ->assertForbidden();
+
+        $this->actingAs($this->customer1)
+            ->get(route('payment_reports.index'))
+            ->assertForbidden();
+    }
+
+    public function test_guest_must_sign_in_before_viewing_payment_report(): void
+    {
+        $this->get(route('payment_reports.index'))
+            ->assertRedirect(route('login'));
     }
 
     public function test_customer_can_pay_in_usd_with_server_side_conversion(): void
